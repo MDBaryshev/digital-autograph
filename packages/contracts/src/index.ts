@@ -6,6 +6,7 @@ export const readyHealthResponse = z.object({ status: z.literal('ready') });
 export * from './wall';
 export * from './wall-design';
 export * from './account-workspace';
+export * from './admin-lookup';
 export * from './autograph';
 export * from './moderation';
 export * from './post-publication-moderation';

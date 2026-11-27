@@ -28,6 +28,7 @@ export type Workspace = {
   wall: WorkspaceWall | null;
   canModerate: boolean;
   canManageWallDesigns?: boolean;
+  canAdmin?: boolean;
   canEditProfile: boolean;
 };
 

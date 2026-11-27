@@ -100,3 +100,4 @@ export type { AgeDeclarationRepository } from './first-use';
 
 export * from './checkout';
 export * from './wall-design';
+export { adminRecordKinds, type AdminRecordKind } from './admin-record';

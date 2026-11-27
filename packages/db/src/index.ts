@@ -123,3 +123,8 @@ export {
   createPgTelegramLinkRepository,
   type TelegramLinkRepository,
 } from './telegram-link-repository';
+export {
+  createPgAdminLookupRepository,
+  AdminLookupForbidden,
+  type AdminLookupRepository,
+} from './admin-lookup-repository';

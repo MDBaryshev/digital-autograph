@@ -69,6 +69,7 @@ export function WorkspaceNavigation({ apiOrigin }: { apiOrigin: string }) {
   if (account?.canModerate) links.push(['/moderation', 'Moderation', 'check']);
   if (account?.canManageWallDesigns)
     links.push([wallDesignTemplatesPath, 'Wall templates', 'theme']);
+  if (account?.canAdmin) links.push(['/admin', 'Administration', 'check']);
   links.push(['/me/settings', 'Settings', 'theme']);
   const accountLabel = account
     ? account.profile?.displayName || t('Your account')

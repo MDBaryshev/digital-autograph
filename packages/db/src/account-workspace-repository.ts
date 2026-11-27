@@ -46,6 +46,7 @@ export function createPgAccountWorkspaceRepository(pool: Pool) {
         walls: walls.rows,
         canModerate: (roles.rowCount ?? 0) > 0,
         canManageWallDesigns: roles.rows.some(({ role }) => role === 'admin'),
+        canAdmin: roles.rows.some((row) => row.role === 'admin'),
       };
     },
     async saveProfile(
