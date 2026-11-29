@@ -10,13 +10,13 @@ import { LocaleProvider } from '../components/locale-provider';
 
 const pageMetadata: Metadata = {
   title: {
-    default: 'supcube',
-    template: '%s | supcube',
+    default: 'subcube',
+    template: '%s | subcube',
   },
   description:
     'Create a private digital autograph and leave your mark on a creator’s Wall.',
   openGraph: {
-    title: 'supcube',
+    title: 'subcube',
     description:
       'Create a private digital autograph and leave your mark on a creator’s Wall.',
     type: 'website',
@@ -48,11 +48,11 @@ export default async function RootLayout({
           <footer className="siteFooter">
             <div className="footerInner">
               <a className="footerBrand" href="/">
-                {t('supcube.')}
+                {t('subcube.')}
               </a>
               <p>{t('A little ink. A shared story.')}</p>
               <nav aria-label={t('Юридическая информация')}>
-                <a href="/legal">{t('Юридические документы supcube')}</a>
+                <a href="/legal">{t('Юридические документы subcube')}</a>
               </nav>
             </div>
           </footer>

@@ -19,19 +19,19 @@ it('uses the saved language for server-rendered text and metadata', async () => 
   );
   expect(
     await localizeMetadata({
-      title: 'Документы | supcube',
+      title: 'Документы | subcube',
       description: 'Юридические документы',
     }),
   ).toMatchObject({
-    title: 'Documents | supcube',
+    title: 'Documents | subcube',
     description: 'Legal documents',
   });
   settings.value = 'ru';
   expect(
     await localizeMetadata({
-      title: { default: 'Your account', template: '%s | supcube' },
+      title: { default: 'Your account', template: '%s | subcube' },
     }),
   ).toMatchObject({
-    title: { default: 'Ваш аккаунт', template: '%s | supcube' },
+    title: { default: 'Ваш аккаунт', template: '%s | subcube' },
   });
 });

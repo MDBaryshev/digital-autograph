@@ -38,7 +38,7 @@ function PersonalCube({
         <small>{placement ? 'теперь ты часть истории.' : 'один из нас.'}</small>
       </div>
       <div className={styles.personalRight}>
-        <span>supcube</span>
+        <span>subcube</span>
         <Icon name="pen" size={34} />
       </div>
       <div className={styles.personalTop}>
@@ -138,7 +138,7 @@ export function SupcubeDesignLab({
                 <Icon name="arrow" size={18} />
               </a>
               <div>
-                <strong>supcube</strong>
+                <strong>subcube</strong>
                 <span>ДИЗАЙН-СТУДИЯ / 01</span>
               </div>
             </div>
@@ -176,7 +176,7 @@ export function SupcubeDesignLab({
             <p>
               <b>
                 {bold
-                  ? 'B / Куб — главный образ supcube.'
+                  ? 'B / Куб — главный образ subcube.'
                   : 'A / Выбрано: твой автограф сразу на общем кубе.'}
               </b>{' '}
               {bold
@@ -193,11 +193,11 @@ export function SupcubeDesignLab({
           <header className={styles.navigation}>
             <a className={styles.wordmark} href="/">
               <BrandMark />
-              <span>supcube</span>
+              <span>subcube</span>
             </a>
             <nav
               id="supcube-navigation"
-              aria-label="Навигация supcube"
+              aria-label="Навигация subcube"
               data-open={menuOpen || undefined}
             >
               <a href="#design-wall" onClick={() => setMenuOpen(false)}>
@@ -492,7 +492,7 @@ export function SupcubeDesignLab({
           <footer className={styles.footer}>
             <a className={styles.wordmark} href="/">
               <BrandMark />
-              <span>supcube</span>
+              <span>subcube</span>
             </a>
             <p>Каждый почерк имеет значение.</p>
             <nav aria-label="Информация о сервисе">
@@ -548,7 +548,7 @@ export function SupcubeDesignLab({
           <div>
             <BrandMark />
             <div>
-              <strong>supcube</strong>
+              <strong>subcube</strong>
               <h2 id="cube-workflow-title">
                 {hasPersonal ? 'Твоё место в общей истории' : 'Общий куб'}
               </h2>

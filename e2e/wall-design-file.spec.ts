@@ -97,7 +97,7 @@ test('a wall design can round-trip as a file with embedded images', async ({
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download design file' }).click();
   const download = await downloaded;
-  expect(download.suggestedFilename()).toBe('supcube-wall-design.json');
+  expect(download.suggestedFilename()).toBe('subcube-wall-design.json');
   expect(JSON.parse(readFileSync(await download.path(), 'utf8'))).toEqual(file);
 
   await select({
@@ -110,7 +110,7 @@ test('a wall design can round-trip as a file with embedded images', async ({
   await expect(
     page
       .getByRole('alert')
-      .filter({ hasText: 'Choose a valid Supcube wall design file.' }),
+      .filter({ hasText: 'Choose a valid Subcube wall design file.' }),
   ).toBeVisible();
   await expect(
     wall.getByRole('heading', { name: file.design.title }),

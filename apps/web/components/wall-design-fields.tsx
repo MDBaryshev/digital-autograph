@@ -11,6 +11,16 @@ const selects = [
     options: { podium: 'Podium', gallery: 'Gallery' },
   },
   {
+    key: 'alignment',
+    label: 'Heading alignment',
+    options: { left: 'Left', center: 'Center' },
+  },
+  {
+    key: 'typeface',
+    label: 'Heading font',
+    options: { display: 'Subcube', editorial: 'Editorial' },
+  },
+  {
     key: 'frame',
     label: 'Corner style',
     options: { soft: 'Rounded', square: 'Square' },

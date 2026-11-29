@@ -6,7 +6,7 @@
   role="img"
   aria-labelledby="title"
 >
-  <title id="title">supcube</title>
+  <title id="title">subcube</title>
   <path d="m18 2 14 8v16l-14 8-14-8V10Z" fill="#9f4528" />
   <path
     d="m4 10 14 8 14-8M18 18v16M11 6l14 8"

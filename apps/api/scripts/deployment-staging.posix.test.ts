@@ -24,6 +24,7 @@ const toolFiles = [
   'deploy-on-vm.sh',
   'Caddyfile',
   'Caddyfile.destka',
+  'Caddyfile.subcube',
   'postgres-bootstrap.sql',
   'postgres-preflight.sql',
   'postgres-normalize.sql',

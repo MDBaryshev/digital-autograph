@@ -376,7 +376,7 @@ export function CubeObject({
             </span>
           </CubeFace>
           <CubeFace face="left" interior={glass}>
-            <span className={styles.faceIndex}>supcube</span>
+            <span className={styles.faceIndex}>subcube</span>
             <span className={styles.edition}>
               {String(details.place).padStart(2, '0')}
             </span>
@@ -384,7 +384,7 @@ export function CubeObject({
           </CubeFace>
           <CubeFace face="top" interior={glass}>
             {place && !jewel && <span className={styles.crownSeat} />}
-            <span>supcube</span>
+            <span>subcube</span>
             <span>{String(details.place).padStart(2, '0')}</span>
           </CubeFace>
           <CubeFace face="bottom" interior={glass}>

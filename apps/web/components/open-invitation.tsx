@@ -1,29 +1,10 @@
 'use client';
 
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { wallIdParams } from '@digital-autograph/contracts';
+import { invitationPath } from '../lib/invitation-path';
 import { useLocale } from './locale-provider';
 import { Icon } from './ui-icon';
 import styles from './open-invitation.module.css';
-
-function invitationPath(value: string, origin: string): string | null {
-  try {
-    const url = new URL(value.trim(), origin);
-    if (
-      url.username ||
-      url.password ||
-      ![origin, 'https://destka.ru', 'https://www.destka.ru'].includes(
-        url.origin,
-      )
-    )
-      return null;
-    const match = /^\/walls\/([^/]+)\/?$/.exec(url.pathname);
-    const result = wallIdParams.safeParse({ id: match?.[1] });
-    return result.success ? `/walls/${result.data.id}` : null;
-  } catch {
-    return null;
-  }
-}
 
 export function OpenInvitation() {
   const { t } = useLocale();
@@ -51,7 +32,7 @@ export function OpenInvitation() {
         <Icon name="down" size={16} />
       </summary>
       <form action="/#open-invitation" onSubmit={submit}>
-        <label htmlFor={field}>{t('Paste your supcube invitation link')}</label>
+        <label htmlFor={field}>{t('Paste your subcube invitation link')}</label>
         <div className={styles.fields}>
           <input
             id={field}

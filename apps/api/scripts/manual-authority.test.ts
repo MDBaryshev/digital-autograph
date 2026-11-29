@@ -92,6 +92,43 @@ it('refuses mutable artifacts, missing receipts and public domain changes withou
     caddyConfig: 'Caddyfile',
   };
   expect(() => validateManifest(m)).not.toThrow();
+  for (const domain of ['subcube.ru', 'destka.ru']) {
+    const approved = {
+      ...structuredClone(m),
+      domains: { web: domain, api: `api.${domain}` },
+      caddyConfig:
+        domain === 'subcube.ru' ? 'Caddyfile.subcube' : 'Caddyfile.destka',
+      publicDomainApproved: true,
+    };
+    expect(() => validateManifest(approved)).not.toThrow();
+    expect(() =>
+      validateManifest({ ...approved, publicDomainApproved: false }),
+    ).toThrow();
+    expect(() =>
+      validateManifest({ ...approved, caddyConfig: 'Caddyfile' }),
+    ).toThrow();
+    expect(() =>
+      validateManifest({
+        ...approved,
+        domains: { ...approved.domains, api: 'api.other.test' },
+      }),
+    ).toThrow();
+    expect(() =>
+      validateManifest({
+        ...approved,
+        caddyConfig:
+          domain === 'subcube.ru' ? 'Caddyfile.destka' : 'Caddyfile.subcube',
+      }),
+    ).toThrow();
+    expect(() =>
+      validateManifest({
+        ...approved,
+        caddyConfig: 'Caddyfile',
+        domains: { web: `preview.${domain}`, api: 'api.other.test' },
+      }),
+    ).toThrow();
+  }
+
   for (const change of [
     (x: typeof m) => {
       x.images.api!.id = 'latest';
