@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
 overrides:
+  'cross-spawn@>=7.0.0 <7.1.2': 7.1.2
   'source-map-js@<1.2.2': 1.2.2
   'sharp@<0.35.5': 0.35.5
   'shell-quote@<1.11.0': 1.11.0
