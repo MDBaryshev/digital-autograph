@@ -1,4 +1,5 @@
 import { createServer } from 'node:net';
+import { request as httpRequest } from 'node:http';
 import { renderEnvironment } from '../../deploy/manual-env.mjs';
 import { loadPaymentConfig } from '../../packages/config/src/index';
 import { loadApiStartupConfig } from '../../apps/api/src/startup-config';
@@ -606,14 +607,31 @@ it('starts the real API with restricted roles after stripping a previously valid
       await new Promise((r) => setTimeout(r, 100));
     }
     expect(ready, 'Real restricted API should become ready').toBe(true);
-    const auth = await fetch(`http://127.0.0.1:${port}/auth/yandex/start`, {
-      redirect: 'manual',
-      headers: { host: 'api.invalid' },
+    // Node fetch does not preserve a custom Host header; exercise the real
+    // virtual host through node:http without weakening the API's host check.
+    const auth = await new Promise<{
+      status: number | undefined;
+      location: string | undefined;
+    }>((resolve, reject) => {
+      const request = httpRequest(
+        `http://127.0.0.1:${port}/auth/yandex/start`,
+        { headers: { host: 'api.invalid' }, timeout: 5000 },
+        (response) => {
+          response.resume();
+          resolve({
+            status: response.statusCode,
+            location: response.headers.location,
+          });
+        },
+      );
+      request.once('error', reject);
+      request.once('timeout', () =>
+        request.destroy(new Error('Synthetic Yandex start timed out')),
+      );
+      request.end();
     });
     expect(auth.status).toBe(302);
-    expect(new URL(auth.headers.get('location')!).hostname).toBe(
-      'oauth.yandex.ru',
-    );
+    expect(new URL(auth.location!).hostname).toBe('oauth.yandex.ru');
     for (const retired of ['google', 'telegram'])
       expect(
         (
