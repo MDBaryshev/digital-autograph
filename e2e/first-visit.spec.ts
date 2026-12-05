@@ -84,7 +84,7 @@ test('an invitation opens a real Wall and its selection offers a way back to the
   await accountPage.goto(`${webUrl}/me`);
   await accountPage.getByText('Open an invitation', { exact: true }).click();
   const invitation = accountPage.getByLabel(
-    'Paste your subcube invitation link',
+    'Paste your supcube invitation link',
   );
   await invitation.fill(`https://example.test/walls/${e2eWallId}`);
   await invitation.press('Enter');

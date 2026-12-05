@@ -39,7 +39,7 @@ export function downloadWallDesignFile(design: WallDesign) {
   );
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'subcube-wall-design.json';
+  link.download = 'supcube-wall-design.json';
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

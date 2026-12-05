@@ -78,9 +78,9 @@ export function WorkspaceNavigation({ apiOrigin }: { apiOrigin: string }) {
   return (
     <header ref={header} className={styles.header}>
       <div className={styles.inner}>
-        <a className={styles.brand} href="/" aria-label="subcube">
+        <a className={styles.brand} href="/" aria-label="supcube">
           <BrandMark />
-          <span>subcube</span>
+          <span>supcube</span>
         </a>
         <div className={styles.actions}>
           <nav

@@ -6,9 +6,16 @@ export function invitationPath(value: string, origin: string): string | null {
     if (
       url.username ||
       url.password ||
-      ![origin, 'https://subcube.ru', 'https://www.subcube.ru'].includes(
-        url.origin,
-      )
+      ![
+        origin,
+        'https://supcube.ru',
+        'https://www.supcube.ru',
+        // Keep existing Destka and prepared Subcube invitations working.
+        'https://destka.ru',
+        'https://www.destka.ru',
+        'https://subcube.ru',
+        'https://www.subcube.ru',
+      ].includes(url.origin)
     )
       return null;
     const match = /^\/walls\/([^/]+)\/?$/.exec(url.pathname);

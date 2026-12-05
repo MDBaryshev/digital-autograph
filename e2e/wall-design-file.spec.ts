@@ -43,17 +43,17 @@ test('a wall design can round-trip as a file with embedded images', async ({
     },
   ]);
   await page.goto('/walls/demo');
-  for (const name of [
-    'Heading font',
-    'Heading alignment',
-    'Cover pattern',
-    'Cover position',
-  ]) {
+  for (const name of ['Cover pattern', 'Cover position']) {
     await expect(page.getByRole('combobox', { name, exact: true })).toHaveCount(
       0,
     );
   }
-  for (const name of ['Place layout', 'Corner style']) {
+  for (const name of [
+    'Place layout',
+    'Corner style',
+    'Heading font',
+    'Heading alignment',
+  ]) {
     await expect(
       page.getByRole('combobox', { name, exact: true }),
     ).toBeVisible();
@@ -75,6 +75,12 @@ test('a wall design can round-trip as a file with embedded images', async ({
   await expect(wall).toHaveAttribute('data-wall-crop', 'top');
   await expect(wall).toHaveAttribute('data-wall-pattern', 'grid');
   await expect(wall).toHaveAttribute('data-wall-type', 'editorial');
+  await expect(
+    page.getByRole('combobox', { name: 'Heading alignment', exact: true }),
+  ).toHaveValue('center');
+  await expect(
+    page.getByRole('combobox', { name: 'Heading font', exact: true }),
+  ).toHaveValue('editorial');
   const images = wall.locator('header img');
   await expect(images).toHaveCount(2);
   await expect
@@ -97,7 +103,7 @@ test('a wall design can round-trip as a file with embedded images', async ({
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download design file' }).click();
   const download = await downloaded;
-  expect(download.suggestedFilename()).toBe('subcube-wall-design.json');
+  expect(download.suggestedFilename()).toBe('supcube-wall-design.json');
   expect(JSON.parse(readFileSync(await download.path(), 'utf8'))).toEqual(file);
 
   await select({
@@ -110,7 +116,7 @@ test('a wall design can round-trip as a file with embedded images', async ({
   await expect(
     page
       .getByRole('alert')
-      .filter({ hasText: 'Choose a valid Subcube wall design file.' }),
+      .filter({ hasText: 'Choose a valid supcube wall design file.' }),
   ).toBeVisible();
   await expect(
     wall.getByRole('heading', { name: file.design.title }),

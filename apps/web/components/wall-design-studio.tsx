@@ -39,8 +39,8 @@ type Access =
 const errorCopy: Record<string, string> = {
   AUTHOR_NOT_FOUND: 'No active author has this username.',
   TEMPLATE_NOT_FOUND: 'This template is expired or belongs to another author.',
-  INVALID_LINK: 'Paste a template link from this Subcube site.',
-  INVALID_DESIGN_FILE: 'Choose a valid Subcube wall design file.',
+  INVALID_LINK: 'Paste a template link from this supcube site.',
+  INVALID_DESIGN_FILE: 'Choose a valid supcube wall design file.',
   DESIGN_CHANGED:
     'Someone saved another version. Reload the saved design before replacing it.',
   INVALID_APPEARANCE_IMAGE:

@@ -55,7 +55,7 @@ export function WallDesignDemo({
     } catch {
       setFileError(
         field === 'design'
-          ? 'Choose a valid Subcube wall design file.'
+          ? 'Choose a valid supcube wall design file.'
           : 'Choose a PNG, JPEG or WebP image up to 10 MB and 20 megapixels.',
       );
     } finally {

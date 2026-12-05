@@ -136,7 +136,7 @@ function ScopedShareControls({ apiOrigin, wallId, slots }: ShareControlsProps) {
                 ).catch(() => {});
                 if (navigator.share) {
                   try {
-                    await navigator.share({ title: 'subcube', url });
+                    await navigator.share({ title: 'supcube', url });
                     return;
                   } catch (e) {
                     if (e instanceof Error && e.name === 'AbortError') return;

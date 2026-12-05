@@ -171,7 +171,7 @@ it('shows product navigation and an illustrated wall instead of the test playgro
   fireEvent.click(screen.getByRole('button', { name: 'Открыть навигацию' }));
   expect(
     screen
-      .getByRole('navigation', { name: 'Навигация subcube' })
+      .getByRole('navigation', { name: 'Навигация supcube' })
       .getAttribute('data-open'),
   ).toBe('true');
   fireEvent.keyDown(window, { key: 'Escape' });
@@ -184,13 +184,13 @@ it('shows product navigation and an illustrated wall instead of the test playgro
   fireEvent.click(screen.getByRole('link', { name: 'Как это работает' }));
   expect(
     screen
-      .getByRole('navigation', { name: 'Навигация subcube' })
+      .getByRole('navigation', { name: 'Навигация supcube' })
       .hasAttribute('data-open'),
   ).toBe(false);
   const toggle = screen.getByRole('button', { name: 'Открыть навигацию' });
   toggle.focus();
   fireEvent.click(toggle);
-  const nav = screen.getByRole('navigation', { name: 'Навигация subcube' });
+  const nav = screen.getByRole('navigation', { name: 'Навигация supcube' });
   fireEvent.click(within(nav).getByRole('link', { name: /Общий куб/ }));
   const viewer = screen.getByRole('dialog', { name: 'Общий куб' });
   fireEvent.click(

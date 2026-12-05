@@ -18,7 +18,7 @@ const selects = [
   {
     key: 'typeface',
     label: 'Heading font',
-    options: { display: 'Subcube', editorial: 'Editorial' },
+    options: { display: 'supcube', editorial: 'Editorial' },
   },
   {
     key: 'frame',

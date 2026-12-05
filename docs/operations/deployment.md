@@ -1,6 +1,6 @@
 # Manual deployment on the existing single VM
 
-For the prepared Subcube domain transition, see [Subcube launch](subcube-launch.md).
+For the prepared supcube domain transition, see [supcube launch](subcube-launch.md).
 Its Caddy configuration requires the same explicit public-domain approval as Destka.
 
 The supported path is manual SSH with the existing Docker Compose project.

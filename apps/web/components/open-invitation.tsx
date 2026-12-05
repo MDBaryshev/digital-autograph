@@ -32,7 +32,7 @@ export function OpenInvitation() {
         <Icon name="down" size={16} />
       </summary>
       <form action="/#open-invitation" onSubmit={submit}>
-        <label htmlFor={field}>{t('Paste your subcube invitation link')}</label>
+        <label htmlFor={field}>{t('Paste your supcube invitation link')}</label>
         <div className={styles.fields}>
           <input
             id={field}
