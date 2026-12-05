@@ -152,9 +152,30 @@ jobs:
       - uses: docker/setup-buildx-action@v4
       - name: Build release container targets
         env:
-          YC_REGISTRY_ID: ci-placeholder
-          IMAGE_TAG: ci-placeholder
-        run: docker buildx bake --file deploy/docker-bake.hcl release
+          YC_REGISTRY_ID: candidate
+          IMAGE_TAG: ${{ github.sha }}
+        run: docker buildx bake --file deploy/docker-bake.hcl --load release
+      - name: Package non-deployable image preview for integration review
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.head_ref == 'codex/subcube-release-integration'
+        env:
+          YC_REGISTRY_ID: candidate
+          IMAGE_TAG: ${{ github.sha }}
+        run: node scripts/package-candidate-images.mjs "$RUNNER_TEMP/supcube-candidate"
+      - name: Upload short-lived candidate image preview
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.head_ref == 'codex/subcube-release-integration'
+        uses: actions/upload-artifact@v7
+        with:
+          name: supcube-image-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/supcube-candidate/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
       - name: Verify runner sudo authorization without TTY
         run: pnpm test:runner-authorization
       - name: Run migration image twice without TTY on clean PostgreSQL
