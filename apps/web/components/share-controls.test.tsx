@@ -4,6 +4,7 @@ import { act, render, screen, fireEvent } from '@testing-library/react';
 import { ShareControls } from './share-controls';
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(navigator, 'share');
   Reflect.deleteProperty(navigator, 'clipboard');
@@ -16,6 +17,58 @@ const original = {
 };
 const create = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Create share card' }));
+
+it.each(['complete', 'timeout'])(
+  'lets detached share telemetry %s after a fast clipboard operation',
+  async (outcome) => {
+    vi.useFakeTimers();
+    let telemetrySignal!: AbortSignal;
+    let finish!: (response: Response) => void;
+    const fetcher = vi.fn<typeof fetch>(async (_url, options) => {
+      if (!String(_url).endsWith('/interactions'))
+        return new Response(JSON.stringify({ id: 'share' }));
+      telemetrySignal = options!.signal!;
+      return new Promise<Response>((resolve) => {
+        finish = resolve;
+      });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const copy = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: copy },
+      configurable: true,
+    });
+    const view = render(<ShareControls {...original} />);
+    await act(async () => {
+      create();
+    });
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Share or copy link' }),
+      );
+    });
+    expect(copy).toHaveBeenCalledOnce();
+    expect(screen.getByText('Link copied.')).toBeTruthy();
+    expect(telemetrySignal.aborted).toBe(false);
+    view.unmount();
+    expect(telemetrySignal.aborted).toBe(false);
+    if (outcome === 'complete') {
+      await act(() => vi.advanceTimersByTimeAsync(1_000));
+      await act(async () => {
+        finish(new Response(null, { status: 204 }));
+      });
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(telemetrySignal.aborted).toBe(false);
+    } else {
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(telemetrySignal.aborted).toBe(true);
+      await act(async () => {
+        finish(new Response(null, { status: 204 }));
+      });
+    }
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  },
+);
 
 it('resets an old link and selected slot when the Wall changes without issuing a write', async () => {
   const fetcher = vi.fn(

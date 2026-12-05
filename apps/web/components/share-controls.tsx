@@ -132,7 +132,6 @@ function ScopedShareControls({ apiOrigin, wallId, slots }: ShareControlsProps) {
                   `/public/shares/${shareId}/interactions`,
                   'POST',
                   { kind: 'share_clicked', dedupeKey: crypto.randomUUID() },
-                  controller.signal,
                 ).catch(() => {});
                 if (navigator.share) {
                   try {
