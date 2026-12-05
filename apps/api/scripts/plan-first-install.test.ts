@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { planFirstInstall } from '../../../scripts/plan-first-install.mjs';
@@ -8,7 +8,8 @@ import { planFirstInstall } from '../../../scripts/plan-first-install.mjs';
 const valid = () => ({
   environment: 'staging',
   sourceSha: 'b'.repeat(40),
-  domains: { web: 'subcube.ru', api: 'api.subcube.ru' },
+  domains: { web: 'supcube.ru', api: 'api.supcube.ru' },
+  caddyConfig: 'Caddyfile.supcube',
   database: {
     host: 'postgres',
     published: false,
@@ -20,6 +21,16 @@ const valid = () => ({
       name,
       `sha256:${'a'.repeat(64)}`,
     ]),
+  ),
+  archives: Object.fromEntries(
+    [
+      ['api', 'application-images.tar.gz', 'c'.repeat(64)],
+      ['web', 'application-images.tar.gz', 'c'.repeat(64)],
+      ['worker', 'application-images.tar.gz', 'c'.repeat(64)],
+      ['migration', 'application-images.tar.gz', 'c'.repeat(64)],
+      ['postgres', 'postgres.tar', 'd'.repeat(64)],
+      ['caddy', 'caddy.tar', 'e'.repeat(64)],
+    ].map(([name, file, sha256]) => [name, { file, sha256 }]),
   ),
   flags: Object.fromEntries(
     ['DISABLE_NEW_PAYMENTS', 'DISABLE_FREE_CLAIMS']
@@ -36,6 +47,7 @@ const valid = () => ({
           'AI_AUTOGRAPH_MODERATION_ENABLED',
           'COMMUNITY_CUBE_PUBLICATION_ENABLED',
           'CREATOR_PROFILE_PUBLICATION_APPROVED',
+          'FIRST_USE_ENFORCEMENT_ENABLED',
           'ENABLE_TEST_AUTH_SEAM',
         ].map((name) => [name, false]),
       ),
@@ -52,6 +64,22 @@ describe('first-install plan', () => {
     expect(first.domains).toEqual(config.domains);
     expect(first.images).toEqual(config.images);
     expect(first.requirements.length).toBeGreaterThan(5);
+    expect(first.readiness).toBe('unverified-prerequisites-only');
+    expect(first.caddyConfig).toBe('Caddyfile.supcube');
+    expect(first.compose.files).toEqual([
+      'deploy/compose.yaml',
+      'deploy/compose.staging.yaml',
+      'deploy/compose.manual.yaml',
+    ]);
+    expect(first.compose.wwwRedirect).toBe(
+      'www.supcube.ru -> https://supcube.ru{uri}',
+    );
+    expect(first.archiveGroups).toHaveLength(3);
+    expect(first.archiveGroups[0]).toEqual({
+      file: 'application-images.tar.gz',
+      sha256: 'c'.repeat(64),
+      images: ['api', 'web', 'worker', 'migration'],
+    });
   });
 
   it('rejects JSON arrays that would coerce into valid SHA strings', () => {
@@ -77,7 +105,7 @@ describe('first-install plan', () => {
     [
       'wrong domain',
       (c: ReturnType<typeof valid>) => {
-        c.domains.web = 'supcube.ru';
+        c.domains.web = 'supcube.example';
       },
     ],
     [
@@ -91,6 +119,12 @@ describe('first-install plan', () => {
       'mutable image',
       (c: ReturnType<typeof valid>) => {
         c.images.api = 'latest';
+      },
+    ],
+    [
+      'mixed domain and Caddy pair',
+      (c: ReturnType<typeof valid>) => {
+        c.caddyConfig = 'Caddyfile.subcube';
       },
     ],
     [
@@ -159,6 +193,63 @@ describe('first-install plan', () => {
     expect(() => planFirstInstall(config)).toThrow();
   });
 
+  it('requires safe archive names and consistent hashes for a shared archive', () => {
+    const unsafe = valid();
+    unsafe.archives.api.file = '../application-images.tar.gz';
+    expect(() => planFirstInstall(unsafe)).toThrow();
+
+    const inconsistent = valid();
+    inconsistent.archives.web.sha256 = 'f'.repeat(64);
+    expect(() => planFirstInstall(inconsistent)).toThrow(/consistent SHA-256/i);
+  });
+
+  it('orders checksum, unique loads, six image inspections, compose review, then postgres start', () => {
+    const plan = planFirstInstall(valid());
+    const command = plan.proposedCommands;
+    const checksum = command.findIndex((item) =>
+      item.startsWith('sha256sum --check'),
+    );
+    const firstLoad = command.findIndex((item) =>
+      item.startsWith('docker load'),
+    );
+    const lastLoad = command.findLastIndex((item) =>
+      item.startsWith('docker load'),
+    );
+    const firstInspect = command.findIndex((item) =>
+      item.startsWith('test "$(docker image inspect'),
+    );
+    const lastInspect = command.findLastIndex((item) =>
+      item.startsWith('test "$(docker image inspect'),
+    );
+    const compose = command.findIndex((item) =>
+      item.includes('config --quiet'),
+    );
+    const postgres = command.findIndex((item) =>
+      item.includes('up -d postgres'),
+    );
+    expect(checksum).toBeLessThan(firstLoad);
+    expect(firstLoad).toBeLessThan(lastLoad);
+    expect(lastLoad).toBeLessThan(firstInspect);
+    expect(firstInspect).toBeLessThan(lastInspect);
+    expect(lastInspect).toBeLessThan(compose);
+    expect(compose).toBeLessThan(postgres);
+    expect(
+      command.filter((item) => item.startsWith('docker load')),
+    ).toHaveLength(3);
+    expect(plan.orderedSteps.map((step) => step.id)).toEqual([
+      'dns-preflight',
+      'transfer-archives',
+      'verify-archive-hashes',
+      'load-archives',
+      'verify-local-images',
+      'review-compose-and-caddy',
+      'start-postgres',
+    ]);
+    expect(plan.orderedSteps[0]?.runbook).toBe(
+      'docs/operations/subcube-launch.md#dns-and-https',
+    );
+  });
+
   it('rejects an unknown enabled safety flag', () => {
     const config = valid();
     config.flags.PUBLIC_ORIGINALS_ENABLED = true;
@@ -167,9 +258,24 @@ describe('first-install plan', () => {
 
   it('accepts the previously configured supcube.ru pair consistently', () => {
     const config = valid();
-    config.domains = { web: 'supcube.ru', api: 'api.supcube.ru' };
+    config.domains = { web: 'subcube.ru', api: 'api.subcube.ru' };
+    config.caddyConfig = 'Caddyfile.subcube';
     expect(planFirstInstall(config).execution).toBe('none');
   });
+
+  it.each([
+    ['supcube', 'deploy/Caddyfile.supcube', 'www.supcube.ru', 'api.supcube.ru'],
+    ['subcube', 'deploy/Caddyfile.subcube', 'www.subcube.ru', 'api.subcube.ru'],
+  ])(
+    'uses the exact %s Caddy hostnames and www redirect',
+    (_name, file, www, api) => {
+      const config = readFileSync(file, 'utf8');
+      const apex = www.replace(/^www\./, '');
+      expect(config).toContain(`${www} {`);
+      expect(config).toContain(`redir https://${apex}{uri} permanent`);
+      expect(config).toContain(`${api} {`);
+    },
+  );
 
   it('spawns the CLI and emits valid nonempty JSON for a Windows path', () => {
     const directory = mkdtempSync(path.join(os.tmpdir(), 'first-install-'));

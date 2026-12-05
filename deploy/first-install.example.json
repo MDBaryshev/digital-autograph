@@ -1,6 +1,7 @@
 {
   "environment": "staging",
   "sourceSha": "REPLACE_WITH_REVIEWED_FULL_SOURCE_SHA",
+  "caddyConfig": "Caddyfile.supcube",
   "domains": { "web": "supcube.ru", "api": "api.supcube.ru" },
   "database": {
     "host": "postgres",
@@ -16,6 +17,26 @@
     "postgres": "REPLACE_WITH_IMMUTABLE_SHA256_DIGEST",
     "caddy": "REPLACE_WITH_IMMUTABLE_SHA256_DIGEST"
   },
+  "archives": {
+    "api": {
+      "file": "application-images.tar.gz",
+      "sha256": "REPLACE_WITH_SHA256"
+    },
+    "web": {
+      "file": "application-images.tar.gz",
+      "sha256": "REPLACE_WITH_SHA256"
+    },
+    "worker": {
+      "file": "application-images.tar.gz",
+      "sha256": "REPLACE_WITH_SHA256"
+    },
+    "migration": {
+      "file": "application-images.tar.gz",
+      "sha256": "REPLACE_WITH_SHA256"
+    },
+    "postgres": { "file": "postgres.tar", "sha256": "REPLACE_WITH_SHA256" },
+    "caddy": { "file": "caddy.tar", "sha256": "REPLACE_WITH_SHA256" }
+  },
   "flags": {
     "DISABLE_NEW_PAYMENTS": true,
     "DISABLE_FREE_CLAIMS": true,
@@ -29,6 +50,7 @@
     "AI_AUTOGRAPH_MODERATION_ENABLED": false,
     "COMMUNITY_CUBE_PUBLICATION_ENABLED": false,
     "CREATOR_PROFILE_PUBLICATION_APPROVED": false,
+    "FIRST_USE_ENFORCEMENT_ENABLED": false,
     "ENABLE_TEST_AUTH_SEAM": false
   }
 }

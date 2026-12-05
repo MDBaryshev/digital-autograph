@@ -60,6 +60,18 @@ inventory, не выдумываются. Release bundle собирается и
 
 ## DNS и HTTPS
 
+### Read-only DNS preflight
+
+Before preparing a DNS change, record the current A, AAAA, CNAME and TTL values
+for `supcube.ru`, `www.supcube.ru` and `api.supcube.ru`. Also record the active
+nameservers and CAA policy, confirm account control of `supcube.ru`, and compare
+every answer with the approved VM address and the current infrastructure
+inventory. Resolve and document mismatches before planning a change. This check
+is read-only; it does not prove that DNS was changed or that the site is ready.
+
+The first-install planner links here and requires this check before any image
+transfer or service startup.
+
 Перед любым изменением записать прежние DNS/TTL, подтвердить управление
 `supcube.ru` и сверить все поддомены с inventory. A-записи `@`, `www`, `api`
 допустимо менять только по отдельному разрешению и после проверки целевого
