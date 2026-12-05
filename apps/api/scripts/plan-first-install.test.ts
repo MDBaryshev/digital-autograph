@@ -1,12 +1,45 @@
 import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { planFirstInstall } from '../../../scripts/plan-first-install.mjs';
 
 const valid = () => ({
   environment: 'staging',
+  sourceSha: 'b'.repeat(40),
   domains: { web: 'subcube.ru', api: 'api.subcube.ru' },
-  database: { host: 'postgres', published: false, network: 'internal', empty: true },
-  images: Object.fromEntries(['api', 'web', 'worker', 'migration', 'postgres', 'caddy'].map((name) => [name, `sha256:${'a'.repeat(64)}`])),
-  flags: Object.fromEntries(['DISABLE_NEW_PAYMENTS', 'DISABLE_FREE_CLAIMS'].map((name) => [name, true]).concat(['YANDEX_AUTH_ENABLED', 'YANDEX_AUTH_APPROVED', 'EMAIL_AUTH_ENABLED', 'TELEGRAM_LINK_ENABLED', 'COMMUNITY_CUBE_PUBLICATION_ENABLED', 'CREATOR_PROFILE_PUBLICATION_APPROVED', 'ENABLE_TEST_AUTH_SEAM'].map((name) => [name, false]))),
+  database: {
+    host: 'postgres',
+    published: false,
+    network: 'internal',
+    empty: true,
+  },
+  images: Object.fromEntries(
+    ['api', 'web', 'worker', 'migration', 'postgres', 'caddy'].map((name) => [
+      name,
+      `sha256:${'a'.repeat(64)}`,
+    ]),
+  ),
+  flags: Object.fromEntries(
+    ['DISABLE_NEW_PAYMENTS', 'DISABLE_FREE_CLAIMS']
+      .map((name) => [name, true])
+      .concat(
+        [
+          'YANDEX_AUTH_ENABLED',
+          'YANDEX_AUTH_APPROVED',
+          'VK_AUTH_ENABLED',
+          'VK_AUTH_APPROVED',
+          'EMAIL_AUTH_ENABLED',
+          'TELEGRAM_LINK_ENABLED',
+          'AI_AUTOGRAPH_GENERATION_ENABLED',
+          'AI_AUTOGRAPH_MODERATION_ENABLED',
+          'COMMUNITY_CUBE_PUBLICATION_ENABLED',
+          'CREATOR_PROFILE_PUBLICATION_APPROVED',
+          'ENABLE_TEST_AUTH_SEAM',
+        ].map((name) => [name, false]),
+      ),
+  ),
 });
 
 describe('first-install plan', () => {
@@ -15,19 +48,92 @@ describe('first-install plan', () => {
     const first = planFirstInstall(config);
     expect(planFirstInstall(config)).toEqual(first);
     expect(first.execution).toBe('none');
+    expect(first.sourceSha).toBe(config.sourceSha);
+    expect(first.domains).toEqual(config.domains);
+    expect(first.images).toEqual(config.images);
     expect(first.requirements.length).toBeGreaterThan(5);
   });
 
   it.each([
-    ['public database', (c: ReturnType<typeof valid>) => { c.database.published = true; }],
-    ['wrong domain', (c: ReturnType<typeof valid>) => { c.domains.web = 'supcube.ru'; }],
-    ['unrelated domain', (c: ReturnType<typeof valid>) => { c.domains.web = 'example.com'; c.domains.api = 'api.example.com'; }],
-    ['mutable image', (c: ReturnType<typeof valid>) => { c.images.api = 'latest'; }],
-    ['payments enabled', (c: ReturnType<typeof valid>) => { c.flags.DISABLE_NEW_PAYMENTS = false; }],
-    ['claims enabled', (c: ReturnType<typeof valid>) => { c.flags.DISABLE_FREE_CLAIMS = false; }],
-    ['test auth enabled', (c: ReturnType<typeof valid>) => { c.flags.ENABLE_TEST_AUTH_SEAM = true; }],
-    ['publication enabled', (c: ReturnType<typeof valid>) => { c.flags.COMMUNITY_CUBE_PUBLICATION_ENABLED = true; }],
-    ['unknown safety flag', (c: ReturnType<typeof valid>) => { delete c.flags.EMAIL_AUTH_ENABLED; }],
+    [
+      'public database',
+      (c: ReturnType<typeof valid>) => {
+        c.database.published = true;
+      },
+    ],
+    [
+      'wrong domain',
+      (c: ReturnType<typeof valid>) => {
+        c.domains.web = 'supcube.ru';
+      },
+    ],
+    [
+      'unrelated domain',
+      (c: ReturnType<typeof valid>) => {
+        c.domains.web = 'example.com';
+        c.domains.api = 'api.example.com';
+      },
+    ],
+    [
+      'mutable image',
+      (c: ReturnType<typeof valid>) => {
+        c.images.api = 'latest';
+      },
+    ],
+    [
+      'invalid source sha',
+      (c: ReturnType<typeof valid>) => {
+        c.sourceSha = 'short';
+      },
+    ],
+    [
+      'payments enabled',
+      (c: ReturnType<typeof valid>) => {
+        c.flags.DISABLE_NEW_PAYMENTS = false;
+      },
+    ],
+    [
+      'claims enabled',
+      (c: ReturnType<typeof valid>) => {
+        c.flags.DISABLE_FREE_CLAIMS = false;
+      },
+    ],
+    [
+      'test auth enabled',
+      (c: ReturnType<typeof valid>) => {
+        c.flags.ENABLE_TEST_AUTH_SEAM = true;
+      },
+    ],
+    [
+      'VK auth enabled',
+      (c: ReturnType<typeof valid>) => {
+        c.flags.VK_AUTH_ENABLED = true;
+      },
+    ],
+    [
+      'AI enabled',
+      (c: ReturnType<typeof valid>) => {
+        c.flags.AI_AUTOGRAPH_GENERATION_ENABLED = true;
+      },
+    ],
+    [
+      'AI moderation enabled',
+      (c: ReturnType<typeof valid>) => {
+        c.flags.AI_AUTOGRAPH_MODERATION_ENABLED = true;
+      },
+    ],
+    [
+      'publication enabled',
+      (c: ReturnType<typeof valid>) => {
+        c.flags.COMMUNITY_CUBE_PUBLICATION_ENABLED = true;
+      },
+    ],
+    [
+      'unknown safety flag',
+      (c: ReturnType<typeof valid>) => {
+        delete c.flags.EMAIL_AUTH_ENABLED;
+      },
+    ],
   ])('rejects %s', (_label, mutate) => {
     const config = valid();
     mutate(config);
@@ -38,5 +144,41 @@ describe('first-install plan', () => {
     const config = valid();
     config.domains = { web: 'supcube.ru', api: 'api.supcube.ru' };
     expect(planFirstInstall(config).execution).toBe('none');
+  });
+
+  it('spawns the CLI and emits valid nonempty JSON for a Windows path', () => {
+    const directory = mkdtempSync(path.join(os.tmpdir(), 'first-install-'));
+    try {
+      const configPath = path.join(directory, 'config.json');
+      const scriptPath = path.resolve('scripts/plan-first-install.mjs');
+      writeFileSync(configPath, JSON.stringify(valid()));
+      const result = spawnSync(process.execPath, [scriptPath, configPath], {
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+      expect(result.stderr).toBe('');
+      expect(JSON.parse(result.stdout).sourceSha).toBe('b'.repeat(40));
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('does not echo malformed input or file paths in errors', () => {
+    const directory = mkdtempSync(path.join(os.tmpdir(), 'first-install-'));
+    const sentinel = 'private-config-sentinel';
+    try {
+      const configPath = path.join(directory, `${sentinel}.json`);
+      const scriptPath = path.resolve('scripts/plan-first-install.mjs');
+      writeFileSync(configPath, `{"secret":"${sentinel}",`);
+      const result = spawnSync(process.execPath, [scriptPath, configPath], {
+        encoding: 'utf8',
+      });
+      expect(result.status).not.toBe(0);
+      expect(result.stdout).toBe('');
+      expect(result.stderr).not.toContain(sentinel);
+      expect(result.stderr).toContain('First-install plan refused');
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });
