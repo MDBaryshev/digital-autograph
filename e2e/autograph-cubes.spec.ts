@@ -164,9 +164,25 @@ test('a cube supports face controls, dragging, keyboard rotation and focus retur
   await expect(
     controls.getByRole('button', { name: 'Profile', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true');
-  const before = await rotation
-    .locator('[data-cube-object]')
-    .getAttribute('style');
+  const cube = rotation.locator('[data-cube-object]');
+  // Match the actual CSS transform, not just the React target: pointer-down
+  // seeds the drag from the cube's currently rendered orientation.
+  await expect
+    .poll(() =>
+      cube.evaluate((element) => {
+        const matrix = new DOMMatrixReadOnly(
+          getComputedStyle(element).transform,
+        );
+        const degrees = 180 / Math.PI;
+        const renderedX = Math.atan2(matrix.m23, matrix.m22) * degrees;
+        const renderedY = Math.atan2(matrix.m31, matrix.m11) * degrees;
+        return (
+          Math.abs(renderedX + 12) < 0.05 && Math.abs(renderedY + 90) < 0.05
+        );
+      }),
+    )
+    .toBe(true);
+  const before = await cube.getAttribute('style');
   const box = (await rotation.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
