@@ -142,7 +142,7 @@ describe('first-install plan', () => {
       },
     ],
     [
-      'unknown safety flag',
+      'missing required safety flag',
       (c: ReturnType<typeof valid>) => {
         delete c.flags.EMAIL_AUTH_ENABLED;
       },
@@ -150,6 +150,18 @@ describe('first-install plan', () => {
   ])('rejects %s', (_label, mutate) => {
     const config = valid();
     mutate(config);
+    expect(() => planFirstInstall(config)).toThrow();
+  });
+
+  it('rejects an unknown mutable image entry', () => {
+    const config = valid();
+    config.images.extra = 'latest';
+    expect(() => planFirstInstall(config)).toThrow();
+  });
+
+  it('rejects an unknown enabled safety flag', () => {
+    const config = valid();
+    config.flags.PUBLIC_ORIGINALS_ENABLED = true;
     expect(() => planFirstInstall(config)).toThrow();
   });
 

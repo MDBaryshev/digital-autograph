@@ -4,6 +4,7 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
 const digest = /^sha256:[a-f0-9]{64}$/;
+const imageNames = ['api', 'web', 'worker', 'migration', 'postgres', 'caddy'];
 const domainPairs = [
   { web: 'subcube.ru', api: 'api.subcube.ru' },
   { web: 'supcube.ru', api: 'api.supcube.ru' },
@@ -26,6 +27,16 @@ const flags = [
 
 function requireCondition(condition, message) {
   if (!condition) throw new Error(message);
+}
+
+function hasExactKeys(value, names) {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === names.length &&
+    names.every((name) => Object.hasOwn(value, name))
+  );
 }
 
 export function planFirstInstall(config) {
@@ -60,20 +71,20 @@ export function planFirstInstall(config) {
     'Database must be confirmed empty',
   );
   requireCondition(
-    config.images &&
-      ['api', 'web', 'worker', 'migration', 'postgres', 'caddy'].every(
+    hasExactKeys(config.images, imageNames) &&
+      imageNames.every(
         (name) =>
           typeof config.images[name] === 'string' &&
           digest.test(config.images[name]),
       ),
-    'All images must use immutable sha256 digests',
+    'Images must contain only the required names and immutable sha256 digests',
   );
   requireCondition(
-    config.flags &&
+    hasExactKeys(config.flags, flags) &&
       flags.every(
         (name) => config.flags[name] === false || config.flags[name] === true,
       ),
-    'Every safety flag must be explicitly boolean',
+    'Flags must contain only the required safety names with explicit booleans',
   );
   requireCondition(
     config.flags.DISABLE_NEW_PAYMENTS && config.flags.DISABLE_FREE_CLAIMS,
@@ -89,10 +100,7 @@ export function planFirstInstall(config) {
     sourceSha: config.sourceSha,
     domains: { web: config.domains.web, api: config.domains.api },
     images: Object.fromEntries(
-      ['api', 'web', 'worker', 'migration', 'postgres', 'caddy'].map((name) => [
-        name,
-        config.images[name],
-      ]),
+      imageNames.map((name) => [name, config.images[name]]),
     ),
     requirements: [
       'Verify reviewed source SHA, linux/amd64 builds, immutable image IDs and migration order.',
