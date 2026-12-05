@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
+import { Buffer } from 'node:buffer';
+import console from 'node:console';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import process from 'node:process';
+import { fileURLToPath, URL } from 'node:url';
 
 // Read-only: no regeneration, staging, writes, subprocess build, or network.
 const here = fileURLToPath(new URL('.', import.meta.url));

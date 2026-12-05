@@ -341,15 +341,15 @@
       "path": "docs/legal/drafts/ugc-safety-20261127/full-text/build.mjs",
       "role": "verification-or-build-tool",
       "encoding": "utf-8",
-      "checkout_raw_sha256": "c96ec373e3f96b9632573ad8eb78fe0b67392f388adabe3c785ad36a05f93d8c",
-      "lf_sha256": "c96ec373e3f96b9632573ad8eb78fe0b67392f388adabe3c785ad36a05f93d8c"
+      "checkout_raw_sha256": "f64b27d504591f1b141c4a84e27ecaa3dd8de011b6f41e2d48225a775b20334d",
+      "lf_sha256": "f64b27d504591f1b141c4a84e27ecaa3dd8de011b6f41e2d48225a775b20334d"
     },
     {
       "path": "docs/legal/drafts/ugc-safety-20261127/full-text/verify-manifest.mjs",
       "role": "verification-or-build-tool",
       "encoding": "utf-8",
-      "checkout_raw_sha256": "689433876ea4386b35c3cadb4bb96e3aec8e08eb5353f55d2a34c07dab9e0d89",
-      "lf_sha256": "689433876ea4386b35c3cadb4bb96e3aec8e08eb5353f55d2a34c07dab9e0d89"
+      "checkout_raw_sha256": "eba3978ad3710dc3078e0b6058eaf5dd49e516c149de215131bd820cecb0e63e",
+      "lf_sha256": "eba3978ad3710dc3078e0b6058eaf5dd49e516c149de215131bd820cecb0e63e"
     }
   ],
   "readonly_checks": {

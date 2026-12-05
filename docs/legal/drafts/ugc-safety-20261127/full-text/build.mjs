@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
+import console from 'node:console';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import process from 'node:process';
+import { fileURLToPath, URL } from 'node:url';
 
 // Build only these unpublished review copies. Never writes source or registry.
 const here = fileURLToPath(new URL('.', import.meta.url));
