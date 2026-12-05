@@ -78,6 +78,7 @@ try {
     'Caddyfile',
     'Caddyfile.destka',
     'Caddyfile.subcube',
+    'Caddyfile.supcube',
     'postgres-bootstrap.sql',
     'postgres-preflight.sql',
     'postgres-normalize.sql',

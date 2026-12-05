@@ -109,6 +109,7 @@ export function validateManifest(m) {
   const publicDomains = {
     'Caddyfile.destka': 'destka.ru',
     'Caddyfile.subcube': 'subcube.ru',
+    'Caddyfile.supcube': 'supcube.ru',
   };
   const publicDomain = publicDomains[m.caddyConfig];
   if (
@@ -323,6 +324,7 @@ export function deploy(
     'Caddyfile',
     'Caddyfile.destka',
     'Caddyfile.subcube',
+    'Caddyfile.supcube',
     'postgres-bootstrap.sql',
     'postgres-preflight.sql',
     'postgres-normalize.sql',
