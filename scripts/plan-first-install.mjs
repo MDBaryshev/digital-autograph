@@ -38,7 +38,8 @@ export function planFirstInstall(config) {
     'First install must start in staging',
   );
   requireCondition(
-    /^[a-f0-9]{40}$/.test(config.sourceSha ?? ''),
+    typeof config.sourceSha === 'string' &&
+      /^[a-f0-9]{40}$/.test(config.sourceSha),
     'A full lowercase source SHA is required',
   );
   requireCondition(
@@ -46,7 +47,7 @@ export function planFirstInstall(config) {
       (pair) =>
         pair.web === config.domains?.web && pair.api === config.domains?.api,
     ),
-    'Use one of the known, matching Subcube domain pairs',
+    'Use one of the known, matching Supcube domain pairs',
   );
   requireCondition(
     config.database?.host === 'postgres' &&
@@ -60,8 +61,10 @@ export function planFirstInstall(config) {
   );
   requireCondition(
     config.images &&
-      ['api', 'web', 'worker', 'migration', 'postgres', 'caddy'].every((name) =>
-        digest.test(config.images[name] ?? ''),
+      ['api', 'web', 'worker', 'migration', 'postgres', 'caddy'].every(
+        (name) =>
+          typeof config.images[name] === 'string' &&
+          digest.test(config.images[name]),
       ),
     'All images must use immutable sha256 digests',
   );
@@ -99,7 +102,7 @@ export function planFirstInstall(config) {
       'Apply reviewed postgres-bootstrap.sql, migrations, then postgres-runtime.sql using psql from deploy/.',
       'Verify restricted API/worker roles, SCRAM rejection for a wrong password, private object storage, and restore from backup.',
       'Start API, worker and web with payments, free claims, auth and publication disabled; verify health and HTTPS before any provider acceptance.',
-      'Keep all identity, email, storage and payment providers disabled until their configuration and acceptance are complete.',
+      'Keep sign-in and payment providers disabled until their configuration and acceptance are complete; verify private storage before accepting uploads.',
     ],
     proposedCommands: [
       'docker compose -f deploy/compose.yaml -f deploy/compose.staging.yaml config --quiet',

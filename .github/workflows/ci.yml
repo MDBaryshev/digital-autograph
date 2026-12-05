@@ -113,6 +113,11 @@ jobs:
         run: pnpm security:audit
       - name: Verify pinned DOCX conversion and canonical bytes
         run: python3 scripts/legal-canonical.py --check
+      - name: Verify unpublished legal draft provenance and reverse reconstruction
+        run: |
+          git fetch --no-tags --depth=1 origin a626529196e77c2245df0ec8ec7f40d3fc2a22c4
+          node docs/legal/drafts/ugc-safety-20261127/full-text/build.mjs --check
+          node docs/legal/drafts/ugc-safety-20261127/full-text/verify-manifest.mjs --check
       - run: pnpm format:check
       - name: Verify brand tokens, exports and approved contrast pairs
         run: pnpm brand:check

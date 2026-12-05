@@ -54,6 +54,19 @@ describe('first-install plan', () => {
     expect(first.requirements.length).toBeGreaterThan(5);
   });
 
+  it('rejects JSON arrays that would coerce into valid SHA strings', () => {
+    const config = valid();
+    expect(() =>
+      planFirstInstall({ ...config, sourceSha: [config.sourceSha] }),
+    ).toThrow();
+    expect(() =>
+      planFirstInstall({
+        ...config,
+        images: { ...config.images, api: [config.images.api] },
+      }),
+    ).toThrow();
+  });
+
   it.each([
     [
       'public database',
