@@ -5,33 +5,45 @@ import { useLocale } from './locale-provider';
 const timeoutMessage =
   'Generation response timed out. Retry with the same nickname or draw your own autograph.';
 
-// Race both headers and body reads: abort alone need not settle a stalled reader.
+type BoundedPhase = <T>(
+  read: () => Promise<T>,
+  timeoutMs: number,
+) => Promise<T>;
+
+// Keep one signal alive across bounded phases; abort alone need not settle a stalled reader.
 async function boundedRead<T>(
   parent: AbortSignal,
-  read: (signal: AbortSignal) => Promise<T>,
+  read: (signal: AbortSignal, phase: BoundedPhase) => Promise<T>,
 ): Promise<T> {
   const child = new AbortController();
-  let cancel!: () => void;
-  let timer: ReturnType<typeof setTimeout>;
-  const interrupted = new Promise<never>((_, reject) => {
-    cancel = () => {
-      child.abort(parent.reason);
-      reject(parent.reason);
-    };
-    parent.addEventListener('abort', cancel, { once: true });
-    timer = setTimeout(() => {
-      const error = Error(timeoutMessage);
-      child.abort(error);
-      reject(error);
-    }, 10_000);
-    if (parent.aborted) cancel();
-  });
+  const phase: BoundedPhase = async (operation, timeoutMs) => {
+    let timer: ReturnType<typeof setTimeout>;
+    let cancel!: () => void;
+    const interrupted = new Promise<never>((_, reject) => {
+      cancel = () => {
+        child.abort(parent.reason);
+        reject(parent.reason ?? Error('cancelled'));
+      };
+      parent.addEventListener('abort', cancel, { once: true });
+      timer = setTimeout(() => {
+        const error = Error(timeoutMessage);
+        child.abort(error);
+        reject(error);
+      }, timeoutMs);
+      if (parent.aborted) cancel();
+    });
+    try {
+      if (parent.aborted) throw parent.reason;
+      return await Promise.race([operation(), interrupted]);
+    } finally {
+      clearTimeout(timer!);
+      parent.removeEventListener('abort', cancel);
+    }
+  };
   try {
     if (parent.aborted) throw parent.reason;
-    return await Promise.race([read(child.signal), interrupted]);
+    return await read(child.signal, phase);
   } finally {
-    clearTimeout(timer!);
-    parent.removeEventListener('abort', cancel);
     child.abort();
   }
 }
@@ -91,26 +103,27 @@ export function AiAutographChoices({
     try {
       const { response, resumeExisting } = await boundedRead(
         c.signal,
-        async (signal) => {
-          const response = await fetch(
-            apiOrigin + '/ai/autographs/suggestions',
-            {
-              method: 'POST',
-              credentials: 'include',
-              cache: 'no-store',
-              signal,
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ nickname: name, requestId: id }),
-            },
-          );
-          // Pending/failed admission is deliberately non-retryable at the provider.
-          // Resume owner-scoped polling of that UUID after an interrupted response.
-          const resumeExisting =
-            response.status === 409 &&
-            (await response.json().catch(() => null))?.error?.code ===
-              'AI_REQUEST_UNAVAILABLE';
-          return { response, resumeExisting };
-        },
+        async (signal, within) =>
+          within(async () => {
+            const response = await fetch(
+              apiOrigin + '/ai/autographs/suggestions',
+              {
+                method: 'POST',
+                credentials: 'include',
+                cache: 'no-store',
+                signal,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nickname: name, requestId: id }),
+              },
+            );
+            // Pending/failed admission is deliberately non-retryable at the provider.
+            // Resume owner-scoped polling of that UUID after an interrupted response.
+            const resumeExisting =
+              response.status === 409 &&
+              (await response.json().catch(() => null))?.error?.code ===
+                'AI_REQUEST_UNAVAILABLE';
+            return { response, resumeExisting };
+          }, 10_000),
       );
       if (!response.ok && !resumeExisting)
         throw Error(
@@ -135,16 +148,21 @@ export function AiAutographChoices({
           c.signal.addEventListener('abort', abort, { once: true });
           if (c.signal.aborted) abort();
         });
-        const data = await boundedRead(c.signal, async (signal) => {
-          const result = await fetch(
-            apiOrigin + '/ai/autographs/suggestions/' + id,
-            { credentials: 'include', cache: 'no-store', signal },
+        const data = await boundedRead(c.signal, async (signal, within) => {
+          const result = await within(
+            () =>
+              fetch(apiOrigin + '/ai/autographs/suggestions/' + id, {
+                credentials: 'include',
+                cache: 'no-store',
+                signal,
+              }),
+            10_000,
           );
           if (!result.ok)
             throw Error(
               'Could not load variants. Retry with the same nickname.',
             );
-          return result.json();
+          return within(() => result.json(), 30_000);
         });
         if (c.signal.aborted || controller.current !== c) return;
         if (data.state === 'failed')

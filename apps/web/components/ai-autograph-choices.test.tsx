@@ -49,7 +49,7 @@ it('ignores a late body after timeout while a newer retry is busy', async () => 
     />,
   );
   await act(async () => start());
-  await act(() => vi.advanceTimersByTimeAsync(12_000));
+  await act(() => vi.advanceTimersByTimeAsync(32_100));
   await act(async () =>
     fireEvent.click(screen.getByRole('button', { name: 'Suggest 3 variants' })),
   );
@@ -104,6 +104,48 @@ it.each(['origin', 'disabled', 'unmount'])(
     expect(vi.getTimerCount()).toBe(0);
   },
 );
+
+it('aborts an in-progress response body when the component becomes disabled', async () => {
+  vi.useFakeTimers();
+  let bodySignal!: AbortSignal;
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(new Response('{}', { status: 202 }))
+    .mockImplementationOnce((_url, init) => {
+      bodySignal = init!.signal as AbortSignal;
+      return Promise.resolve({
+        ok: true,
+        json: () =>
+          new Promise((_, reject) =>
+            bodySignal.addEventListener(
+              'abort',
+              () => reject(bodySignal.reason ?? Error('body read aborted')),
+              { once: true },
+            ),
+          ),
+      });
+    });
+  vi.stubGlobal('fetch', fetcher);
+  const view = render(
+    <AiAutographChoices
+      apiOrigin="http://api.test"
+      disabled={false}
+      onChoose={vi.fn()}
+    />,
+  );
+  await act(async () => start());
+  await act(() => vi.advanceTimersByTimeAsync(2_000));
+  expect(bodySignal.aborted).toBe(false);
+  view.rerender(
+    <AiAutographChoices
+      apiOrigin="http://api.test"
+      disabled
+      onChoose={vi.fn()}
+    />,
+  );
+  expect(bodySignal.aborted).toBe(true);
+  expect(screen.queryAllByRole('img')).toHaveLength(0);
+});
 
 it('bounds the entire attempt even when polling responses are slow but individually timely', async () => {
   vi.useFakeTimers();
@@ -172,7 +214,9 @@ it.each(['start headers', 'conflict body', 'poll headers', 'poll body'])(
       />,
     );
     await act(async () => start());
-    await act(() => vi.advanceTimersByTimeAsync(12_100));
+    await act(() =>
+      vi.advanceTimersByTimeAsync(stage === 'poll body' ? 32_100 : 12_100),
+    );
     expect(screen.getByRole('alert').textContent).toContain(
       'Retry with the same nickname',
     );
@@ -236,6 +280,50 @@ it('shows three choices and hands only the explicitly selected PNG to the existi
   expect(choose.mock.calls[0]![0].size).toBe(8);
   expect(fetcher).toHaveBeenCalledTimes(2); // no upload, approval or placement on selection
 });
+
+it('allows a successful completed response body to take longer than the header deadline', async () => {
+  vi.useFakeTimers();
+  let bodySignal!: AbortSignal;
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(new Response('{}', { status: 202 }))
+    .mockImplementationOnce((_url, init) => {
+      bodySignal = init!.signal as AbortSignal;
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+              bodySignal.removeEventListener('abort', abort);
+              resolve({ state: 'completed', images: [png, png, png] });
+            }, 13_000);
+            const abort = () => {
+              clearTimeout(timer);
+              reject(bodySignal.reason ?? Error('body read aborted'));
+            };
+            bodySignal.addEventListener('abort', abort, { once: true });
+          }),
+      });
+    });
+  vi.stubGlobal('fetch', fetcher);
+  render(
+    <AiAutographChoices
+      apiOrigin="http://api.test"
+      disabled={false}
+      onChoose={vi.fn()}
+    />,
+  );
+  await act(async () => start());
+  await act(() => vi.advanceTimersByTimeAsync(2_000));
+  await act(() => vi.advanceTimersByTimeAsync(12_000));
+  expect(bodySignal.aborted).toBe(false);
+  expect(screen.queryAllByRole('img')).toHaveLength(0);
+  await act(() => vi.advanceTimersByTimeAsync(1_000));
+  expect(screen.getAllByRole('img')).toHaveLength(3);
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
 it('offers an understandable fallback when the provider capability is unavailable', async () => {
   vi.stubGlobal(
     'fetch',
