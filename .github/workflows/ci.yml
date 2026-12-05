@@ -155,6 +155,10 @@ jobs:
           YC_REGISTRY_ID: candidate
           IMAGE_TAG: ${{ github.sha }}
         run: docker buildx bake --file deploy/docker-bake.hcl --load release
+      - name: Verify runner sudo authorization without TTY
+        run: pnpm test:runner-authorization
+      - name: Run migration image twice without TTY on clean PostgreSQL
+        run: pnpm test:migration-image
       - name: Package non-deployable image preview for integration review
         if: >-
           github.event_name == 'pull_request' &&
@@ -176,10 +180,6 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
-      - name: Verify runner sudo authorization without TTY
-        run: pnpm test:runner-authorization
-      - name: Run migration image twice without TTY on clean PostgreSQL
-        run: pnpm test:migration-image
   e2e:
     timeout-minutes: 30
     runs-on: ubuntu-latest

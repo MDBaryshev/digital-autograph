@@ -12,6 +12,7 @@ import {
 import { fileHash, fingerprint } from '../deploy/manual-deploy.mjs';
 import path from 'node:path';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 
 const imageNames = ['api', 'web', 'worker', 'migration'];
 const maxArchiveBytes = 400 * 1024 * 1024;
@@ -41,7 +42,10 @@ function requireCondition(condition, message) {
 }
 
 export function validateCandidateImages(sourceSha, inspections) {
-  requireCondition(/^[a-f0-9]{40}$/.test(sourceSha), 'Invalid checkout SHA');
+  requireCondition(
+    typeof sourceSha === 'string' && /^[a-f0-9]{40}$/.test(sourceSha),
+    'Invalid checkout SHA',
+  );
   requireCondition(
     inspections &&
       typeof inspections === 'object' &&
@@ -54,7 +58,8 @@ export function validateCandidateImages(sourceSha, inspections) {
     imageNames.map((name) => {
       const image = inspections[name];
       requireCondition(
-        digest.test(image?.Id) &&
+        typeof image?.Id === 'string' &&
+          digest.test(image.Id) &&
           image.Os === 'linux' &&
           image.Architecture === 'amd64' &&
           image.Config?.Labels?.[sourceLabel] === sourceSha,
@@ -76,16 +81,27 @@ export function candidateBundleManifest({
   migrations,
   toolBundleSha256,
 }) {
-  requireCondition(/^[a-f0-9]{40}$/.test(sourceSha), 'Invalid checkout SHA');
+  requireCondition(
+    typeof sourceSha === 'string' && /^[a-f0-9]{40}$/.test(sourceSha),
+    'Invalid checkout SHA',
+  );
   requireCondition(
     images &&
       typeof images === 'object' &&
       !Array.isArray(images) &&
       Object.keys(images).length === imageNames.length &&
-      imageNames.every((name) => digest.test(images[name]?.id)),
+      imageNames.every(
+        (name) =>
+          typeof images[name]?.id === 'string' &&
+          digest.test(images[name].id) &&
+          images[name].revision === sourceSha,
+      ),
     'Invalid candidate images',
   );
-  requireCondition(sha.test(archiveSha256), 'Invalid archive hash');
+  requireCondition(
+    typeof archiveSha256 === 'string' && sha.test(archiveSha256),
+    'Invalid archive hash',
+  );
   requireCondition(
     Number.isSafeInteger(archiveBytes) &&
       archiveBytes > 0 &&
@@ -93,11 +109,15 @@ export function candidateBundleManifest({
     'Candidate archive exceeds the size limit',
   );
   requireCondition(
-    sha.test(toolBundleSha256) &&
+    typeof toolBundleSha256 === 'string' &&
+      sha.test(toolBundleSha256) &&
       Array.isArray(migrations) &&
       migrations.length > 0 &&
       migrations.every(
-        (entry) => Number.isInteger(entry.created_at) && sha.test(entry.hash),
+        (entry) =>
+          Number.isInteger(entry.created_at) &&
+          typeof entry.hash === 'string' &&
+          sha.test(entry.hash),
       ),
     'Invalid candidate tool or migration hashes',
   );
@@ -224,11 +244,16 @@ function main() {
   }
 }
 
-try {
-  main();
-} catch {
-  process.stderr.write(
-    'Candidate image packaging failed; no release was accepted or published.\n',
-  );
-  process.exitCode = 1;
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
+) {
+  try {
+    main();
+  } catch {
+    process.stderr.write(
+      'Candidate image packaging failed; no release was accepted or published.\n',
+    );
+    process.exitCode = 1;
+  }
 }

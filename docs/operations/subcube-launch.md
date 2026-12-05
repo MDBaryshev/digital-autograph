@@ -58,6 +58,8 @@ read-only inventory существующей VM, диска, контейнер�
 решение по `publicDomainApproved`. Остальные поля заполняются по реальному
 inventory, не выдумываются. Release bundle собирается из чистого принятого SHA.
 
+<a id="dns-and-https"></a>
+
 ## DNS и HTTPS
 
 ### Read-only DNS preflight

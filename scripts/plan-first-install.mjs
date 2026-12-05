@@ -96,9 +96,11 @@ export function planFirstInstall(config) {
       imageNames.every(
         (name) =>
           hasExactKeys(config.archives[name], ['file', 'sha256']) &&
+          typeof config.archives[name].file === 'string' &&
           /^[a-z0-9][a-z0-9._-]{0,123}\.tar(?:\.gz)?$/.test(
             config.archives[name].file,
           ) &&
+          typeof config.archives[name].sha256 === 'string' &&
           hash.test(config.archives[name].sha256),
       ),
     'Every image needs a safe archive filename and exact SHA-256',
@@ -165,7 +167,18 @@ export function planFirstInstall(config) {
     ({ file }) => `docker load --input '${file}'`,
   );
   const caddyPath = `deploy/${config.caddyConfig}`;
-  const composeEnv = `WEB_DOMAIN=${config.domains.web} API_DOMAIN=${config.domains.api} CADDY_CONFIG="$PWD/${caddyPath}"`;
+  const imageEnv = Object.fromEntries(
+    imageNames.map((name) => [
+      `${name.toUpperCase()}_IMAGE`,
+      config.images[name],
+    ]),
+  );
+  const composeEnv = [
+    `WEB_DOMAIN=${config.domains.web}`,
+    `API_DOMAIN=${config.domains.api}`,
+    `CADDY_CONFIG="$PWD/${caddyPath}"`,
+    ...Object.entries(imageEnv).map(([name, value]) => `${name}='${value}'`),
+  ].join(' ');
 
   return {
     mode: 'plan-only',
@@ -178,6 +191,7 @@ export function planFirstInstall(config) {
       imageNames.map((name) => [name, config.images[name]]),
     ),
     archives: config.archives,
+    imageEnvironment: imageEnv,
     archiveGroups,
     checksumManifest,
     imageChecks,
@@ -203,6 +217,11 @@ export function planFirstInstall(config) {
         description:
           'Compare archive bytes against checksumManifest before loading any image.',
         command: 'sha256sum --check offline-images.sha256',
+      },
+      {
+        id: 'verify-docker',
+        description:
+          'Confirm Docker Engine and Compose are installed and available to the restricted operator account before loading images.',
       },
       {
         id: 'load-archives',
@@ -244,6 +263,7 @@ export function planFirstInstall(config) {
     ],
     proposedCommands: [
       'sha256sum --check offline-images.sha256',
+      'docker version && docker compose version',
       ...archiveLoadCommands,
       ...imageInspectCommands,
       `${composeEnv} ${composeCommand}config --quiet`,

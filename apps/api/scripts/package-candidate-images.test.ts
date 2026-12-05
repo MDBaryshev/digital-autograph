@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import {
   candidateBundleManifest,
   validateCandidateImages,
@@ -90,4 +91,39 @@ it('rejects candidate archives above the explicit size cap', () => {
       toolBundleSha256: 'f'.repeat(64),
     }),
   ).toThrow(/size limit/i);
+});
+
+it('rejects non-string SHA values and image revisions that differ from source', () => {
+  expect(() => validateCandidateImages([sourceSha], inspections())).toThrow();
+  const images = validateCandidateImages(sourceSha, inspections());
+  images.api!.revision = 'c'.repeat(40);
+  expect(() =>
+    candidateBundleManifest({
+      sourceSha,
+      images,
+      archiveSha256: ['d'.repeat(64)],
+      archiveBytes: 1234,
+      migrations: [{ created_at: 1, hash: 'e'.repeat(64) }],
+      toolBundleSha256: 'f'.repeat(64),
+    }),
+  ).toThrow();
+});
+
+it('can be imported without running packaging or setting process exit state', () => {
+  const moduleUrl = new URL(
+    '../../../scripts/package-candidate-images.mjs',
+    import.meta.url,
+  ).href;
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `await import(${JSON.stringify(moduleUrl)}); if (process.exitCode !== undefined) process.exit(2);`,
+    ],
+    { encoding: 'utf8' },
+  );
+  expect(result.status).toBe(0);
+  expect(result.stdout).toBe('');
+  expect(result.stderr).toBe('');
 });

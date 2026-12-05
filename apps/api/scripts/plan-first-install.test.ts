@@ -240,6 +240,7 @@ describe('first-install plan', () => {
       'dns-preflight',
       'transfer-archives',
       'verify-archive-hashes',
+      'verify-docker',
       'load-archives',
       'verify-local-images',
       'review-compose-and-caddy',
@@ -248,6 +249,15 @@ describe('first-install plan', () => {
     expect(plan.orderedSteps[0]?.runbook).toBe(
       'docs/operations/subcube-launch.md#dns-and-https',
     );
+    expect(plan.imageEnvironment).toEqual({
+      API_IMAGE: valid().images.api,
+      WEB_IMAGE: valid().images.web,
+      WORKER_IMAGE: valid().images.worker,
+      MIGRATION_IMAGE: valid().images.migration,
+      POSTGRES_IMAGE: valid().images.postgres,
+      CADDY_IMAGE: valid().images.caddy,
+    });
+    expect(command.at(-3)).toContain('API_IMAGE=');
   });
 
   it('rejects an unknown enabled safety flag', () => {
