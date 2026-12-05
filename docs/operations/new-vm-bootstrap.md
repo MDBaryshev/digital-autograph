@@ -1,9 +1,17 @@
-# Первый запуск Supcube на пустой ВМ
+# Первый запуск Subcube на пустой ВМ
 
 Это план первого запуска, а не отчёт о развёрнутом сайте. Сценарий
 [deployment.md](deployment.md) обновляет существующую установку с данными;
 его `prepare/apply/start` нельзя использовать как установщик на пустой ВМ.
 Старый Release и серверный GitHub runner не включать.
+
+Для локальной проверки конфигурации и получения упорядоченного списка
+требований используйте [plan-first-install.mjs](../../scripts/plan-first-install.mjs).
+Утилита читает только переданный JSON и печатает план; она не запускает
+команды Docker, SSH или SQL. Разрешены только согласованные пары
+`subcube.ru` / `api.subcube.ru` и ранее настроенные `supcube.ru` /
+`api.supcube.ru`; выбор пары не меняет DNS. Пример структуры входа указан
+в тесте рядом.
 
 ## Минимальный состав
 
@@ -68,7 +76,7 @@
 7. Передать отдельные env в API/worker, запустить их и web; проверить health.
    Только после этого включить Caddy и проверить получение TLS-сертификатов.
    Для `www.supcube.ru` отдельно добавить и проверить HTTPS-редирект на
-   `supcube.ru`: текущий Caddyfile обрабатывает лишь WEB_DOMAIN/API_DOMAIN.
+   `subcube.ru`: текущий Caddyfile обрабатывает лишь WEB_DOMAIN/API_DOMAIN.
 8. Снять резервную копию и восстановить её в изолированном окружении.
    Зафиксировать результат до приглашения реальных пользователей.
 
@@ -77,19 +85,22 @@
 | Параметр                                      | Значение / порядок включения                            |
 | --------------------------------------------- | ------------------------------------------------------- |
 | `APP_ENV`                                     | `staging` до приёмки                                    |
-| `WEB_DOMAIN`                                  | `supcube.ru`                                            |
-| `API_DOMAIN`                                  | `api.supcube.ru`                                        |
-| `WEB_ORIGIN`                                  | `https://supcube.ru`                                    |
-| `TRUSTED_WEB_ORIGINS`                         | `https://supcube.ru`                                    |
-| `API_PUBLIC_ORIGIN`                           | `https://api.supcube.ru`                                |
+| `WEB_DOMAIN`                                  | `subcube.ru`                                            |
+| `API_DOMAIN`                                  | `api.subcube.ru`                                        |
+| `WEB_ORIGIN`                                  | `https://subcube.ru`                                    |
+| `TRUSTED_WEB_ORIGINS`                         | `https://subcube.ru`                                    |
+| `API_PUBLIC_ORIGIN`                           | `https://api.subcube.ru`                                |
 | `API_INTERNAL_URL`                            | `http://api:4000` внутри Compose                        |
-| `YANDEX_REDIRECT_URI`                         | `https://api.supcube.ru/auth/yandex/callback`           |
+| `YANDEX_REDIRECT_URI`                         | `https://api.subcube.ru/auth/yandex/callback`           |
 | `DISABLE_NEW_PAYMENTS`                        | `true`                                                  |
 | `DISABLE_FREE_CLAIMS`                         | `true` до контролируемой приёмки размещения             |
 | `YANDEX_AUTH_ENABLED`, `YANDEX_AUTH_APPROVED` | `false` до настройки и приёмки провайдера               |
 | `EMAIL_AUTH_ENABLED`                          | `false` до подтверждения отправителя и реального письма |
 | `TELEGRAM_LINK_ENABLED`                       | `false`; для первого запуска необязателен               |
 | AI, profile/community publication flags       | `false` до отдельной приёмки                            |
+
+Все провайдеры входа, почты, хранения и платежей остаются выключены до
+настройки и фактической приёмки каждого провайдера.
 
 Это таблица требований, не полный runtime env. Конфигурационные загрузчики
 принятой версии должны подтвердить итоговый комплект перед запуском.
