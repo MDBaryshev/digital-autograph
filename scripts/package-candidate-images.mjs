@@ -37,8 +37,10 @@ const toolFiles = [
 const digest = /^sha256:[a-f0-9]{64}$/;
 const sha = /^[a-f0-9]{64}$/;
 
+class CandidatePackagingError extends Error {}
+
 function requireCondition(condition, message) {
-  if (!condition) throw new Error(message);
+  if (!condition) throw new CandidatePackagingError(message);
 }
 
 export function validateCandidateImages(sourceSha, inspections) {
@@ -142,7 +144,9 @@ export function candidateBundleManifest({
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: 'utf8', ...options });
   if (result.error || result.status !== 0)
-    throw new Error('Candidate packaging command failed');
+    throw new CandidatePackagingError(
+      `Candidate packaging command failed: ${command}`,
+    );
   return result.stdout;
 }
 
@@ -187,6 +191,9 @@ function main() {
     ]),
   );
   const images = validateCandidateImages(sourceSha, inspections);
+  process.stdout.write(
+    'Verified all four candidate image revisions and platforms.\n',
+  );
 
   mkdirSync(output, { mode: 0o700 });
   const rawArchive = path.join(output, '.application-images.tar');
@@ -198,9 +205,12 @@ function main() {
       rawArchive,
       ...Object.values(references),
     ]);
+    process.stdout.write(
+      `Saved candidate image archive: ${statSync(rawArchive).size} bytes.\n`,
+    );
     const fd = openSync(archive, 'wx', 0o600);
     try {
-      run('gzip', ['-1', '-n', '-c', rawArchive], {
+      run('gzip', ['-9', '-n', '-c', rawArchive], {
         stdio: ['ignore', fd, 'inherit'],
       });
     } finally {
@@ -208,6 +218,9 @@ function main() {
     }
     unlinkSync(rawArchive);
     const archiveBytes = statSync(archive).size;
+    process.stdout.write(
+      `Compressed candidate image archive: ${archiveBytes} bytes; limit ${maxArchiveBytes} bytes.\n`,
+    );
     requireCondition(
       archiveBytes <= maxArchiveBytes,
       'Candidate archive exceeds the 400 MiB limit',
@@ -250,7 +263,10 @@ if (
 ) {
   try {
     main();
-  } catch {
+  } catch (error) {
+    // Only our fixed validation messages are safe to include; never dump child output.
+    if (error instanceof CandidatePackagingError)
+      process.stderr.write(`${error.message}\n`);
     process.stderr.write(
       'Candidate image packaging failed; no release was accepted or published.\n',
     );
