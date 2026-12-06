@@ -59,7 +59,7 @@ review, новая trusted deployment identity остаются открытым
 отсутствовали; это исторический inventory folder, не новая проверка всего cloud.
 Destka.ru всё ещё Reg.ru parking (A95.163.244.138); HTTPS www302 ведёт на HTTP.
 Staging Web/API ready200 не подтверждают core flow или production topology.
-Все18 legal entries ready:false. Четыре новые редакции1.1 подготовлены в EGO-185; исходные current-редакции по-прежнему содержат16 placeholders в4документах до отдельного решения о публикации.
+Все 14 записей реестра остаются `ready: false`. Четыре проекта редакций 1.1 из EGO-185 находятся вне реестра; исходные current-редакции по-прежнему содержат16 placeholders в4документах до отдельного решения о публикации.
 Approved pricing JSON и pending financial decisions не менялись.
 
 Свежий внешний HTTPS GET в продолжении после containment: staging Web/live/ready
