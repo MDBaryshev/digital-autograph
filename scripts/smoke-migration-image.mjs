@@ -127,6 +127,10 @@ try {
        'drizzle.config.ts', 'src/schema.ts', 'drizzle/meta/_journal.json']) {
        if (!fs.existsSync(path)) throw new Error('Missing ' + path);
        console.log(path + ': PASS (' + fs.realpathSync(path) + ')');
+     }
+     for (const path of ['/workspace/apps', '/out',
+       '/root/.local/share/pnpm/store']) {
+       if (fs.existsSync(path)) throw new Error('Build-only files retained: ' + path);
      }`,
   ])
     .split('\n')

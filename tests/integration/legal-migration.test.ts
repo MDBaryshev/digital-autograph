@@ -180,9 +180,10 @@ it('upgrades populated A02 processing jobs while preserving adopted and unknown 
     rmSync(temp, { recursive: true, force: true });
   }
 }, 60000);
-it.each([17, 19, 27])(
+it.each([17, 19, 27, 30])(
   'migrates clean DB twice and upgrades populated pre-00%s preserving existing checkout evidence without fabricating historical acceptance',
   async (beforeIndex) => {
+    const hasHistoricalConfirmation = beforeIndex >= 27;
     const name = `autograph_test_legal_${randomUUID().replaceAll('-', '')}`;
     const u = new URL(value!);
     u.pathname = `/${name}`;
@@ -226,7 +227,7 @@ it.each([17, 19, 27])(
       await db.pool.query('INSERT INTO creators(id) VALUES($1)', [creator]);
       const config = await db.pool.query(
         `INSERT INTO pricing_config_versions(algorithm_version,currency,base_amount_minor,minimum_amount_minor,maximum_amount_minor,dynamic_takeover_limit,takeover_step_size,step_amount_minor,decay_interval_seconds,decay_amount_minor,decay_floor_amount_minor,guaranteed_visibility_seconds,created_by_user_id) VALUES('takeover_ladder_v1','RUB',65000,10000,100000,3,1,1000,60,100,10000,$2,$1) RETURNING id`,
-        [user, beforeIndex === 27 ? 900 : 0],
+        [user, hasHistoricalConfirmation ? 900 : 0],
       );
       await db.pool.query(
         "INSERT INTO walls(id,creator_id,status,slot_count,pricing_config_id) VALUES($1,$2,'live',10,$3)",
@@ -284,7 +285,7 @@ it.each([17, 19, 27])(
           `INSERT INTO payment_orders(user_id,reservation_id,quote_id,wall_id,slot_id,target_placement_id,autograph_id,creator_id,pricing_config_id,amount_minor,currency,creator_share_bps${beforeIndex >= 19 ? ',offer_version,offer_hash,content_rules_version,content_rules_hash,refund_policy_version,refund_policy_hash' : ''}) SELECT user_id,id,quote_id,wall_id,slot_id,target_placement_id,$2,$3,pricing_config_id,amount_minor,currency,5000${beforeIndex >= 19 ? ",'legacy-v1',repeat('a',64),'legacy-v1',repeat('b',64),'legacy-v1',repeat('c',64)" : ''} FROM takeover_reservations WHERE id=$1 RETURNING id`,
           [r.reservation.id, autograph, creator],
         );
-        if (beforeIndex === 27) {
+        if (hasHistoricalConfirmation) {
           await seed.query(
             `INSERT INTO checkout_confirmations(order_id,user_id,reservation_id,autograph_id,amount_minor,currency,guaranteed_visibility_seconds,reservation_expires_at,target_placement_id,pricing_config_id,offer_version,offer_hash,content_rules_version,content_rules_hash,refund_policy_version,refund_policy_hash)
             SELECT o.id,o.user_id,o.reservation_id,o.autograph_id,o.amount_minor,o.currency,900,r.expires_at,o.target_placement_id,o.pricing_config_id,o.offer_version,o.offer_hash,o.content_rules_version,o.content_rules_hash,o.refund_policy_version,o.refund_policy_hash
@@ -312,7 +313,7 @@ it.each([17, 19, 27])(
         'placements',
         'payment_orders',
         'payments',
-        ...(beforeIndex === 27 ? ['checkout_confirmations'] : []),
+        ...(hasHistoricalConfirmation ? ['checkout_confirmations'] : []),
       ];
       const originals = new Map<string, string>();
       for (const t of tables)
@@ -355,8 +356,8 @@ it.each([17, 19, 27])(
       );
       expect(
         (await db.pool.query('SELECT 1 FROM checkout_confirmations')).rowCount,
-      ).toBe(beforeIndex === 27 ? 1 : 0);
-      if (beforeIndex === 27)
+      ).toBe(hasHistoricalConfirmation ? 1 : 0);
+      if (hasHistoricalConfirmation)
         expect(
           (
             await db.pool.query(
@@ -465,7 +466,18 @@ it('applies all migrations to a clean database and repeats idempotently', async 
           "SELECT count(*)::int AS count FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'",
         )
       ).rows[0].count,
-    ).toBe(40);
+    ).toBe(47);
+    expect(
+      (
+        await db.pool.query(
+          "SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('email_credentials','email_auth_challenges','auth_rate_limits') ORDER BY table_name",
+        )
+      ).rows.map((row) => row.table_name),
+    ).toEqual([
+      'auth_rate_limits',
+      'email_auth_challenges',
+      'email_credentials',
+    ]);
     expect(
       (
         await db.pool.query(

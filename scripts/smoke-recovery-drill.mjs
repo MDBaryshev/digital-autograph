@@ -195,7 +195,7 @@ try {
     ? ", 'synthetic-v1',repeat('c',64),'synthetic-v1',repeat('d',64),'synthetic-v1',repeat('e',64)"
     : '';
   const hasPaidProtection = journal.entries.some(
-    (entry) => entry.tag === '0027_paid_protection_45_minutes',
+    (entry) => entry.tag === '0030_paid_protection_45_minutes',
   );
   const checkoutEvidence = hasCheckoutConfirmation
     ? `INSERT INTO checkout_confirmations

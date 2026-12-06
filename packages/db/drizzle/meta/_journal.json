@@ -194,8 +194,29 @@
     {
       "idx": 27,
       "version": "7",
-      "when": 1793903895688,
-      "tag": "0027_paid_protection_45_minutes",
+      "when": 1795080920319,
+      "tag": "0027_wall_design_studio",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795202878276,
+      "tag": "0028_community_cube",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795708800000,
+      "tag": "0029_email_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796585266130,
+      "tag": "0030_paid_protection_45_minutes",
       "breakpoints": true
     }
   ]

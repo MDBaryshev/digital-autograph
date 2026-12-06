@@ -1,5 +1,8 @@
 # Manual deployment on the existing single VM
 
+For the prepared supcube domain transition, see [supcube launch](subcube-launch.md).
+Its Caddy configuration requires the same explicit public-domain approval as Destka.
+
 The supported path is manual SSH with the existing Docker Compose project.
 **Release stays disabled. Never restore the old GitHub runner or its sudo/Docker
 access.** The old SHA-only `deploy-on-vm.sh SHA` and `rollback` entrypoints now
@@ -18,7 +21,7 @@ below remain mandatory; it does not enable the historical Release.
 
 ## EGO-185 paid-protection compatibility
 
-The 0027 migration adds the new 2700-second checkout evidence guard. Before any
+The 0030 migration adds the new 2700-second checkout evidence guard. Before any
 new payment admission, replace every API/worker binary and apply the reviewed
 `postgres-runtime.sql`: the notification worker now needs SELECT only on
 `payment_orders(id,placement_id)` and
