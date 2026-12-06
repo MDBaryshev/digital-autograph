@@ -144,9 +144,11 @@ describe('public Wall and Free Claim UX', () => {
 
   it('renders anonymously with occupied media, an unavailable occupied state, and safe sign-in return paths', async () => {
     const fetchMock = vi.fn(async (input: string) =>
-      input.endsWith('/placements')
-        ? json({ wallId, placements: [] })
-        : json({ error: { code: 'UNAUTHENTICATED' } }, 401),
+      input.endsWith('/auth/providers')
+        ? json({ email: true })
+        : input.endsWith('/placements')
+          ? json({ wallId, placements: [] })
+          : json({ error: { code: 'UNAUTHENTICATED' } }, 401),
     );
     vi.stubGlobal('fetch', fetchMock);
     const initial = occupied();
@@ -181,15 +183,13 @@ describe('public Wall and Free Claim UX', () => {
     });
     fireEvent.click(buttons[0]!);
     expect(
-      screen
-        .getByRole('link', { name: 'Continue with Google' })
-        .getAttribute('href'),
-    ).toBe(`${origin}/auth/google/start?returnTo=%2Fwalls%2F${wallId}`);
+      (
+        await screen.findByRole('link', { name: 'Continue with email' })
+      ).getAttribute('href'),
+    ).toBe(`/auth/email?returnTo=%2Fwalls%2F${wallId}`);
     expect(
-      screen
-        .getByRole('link', { name: 'Continue with Telegram' })
-        .getAttribute('href'),
-    ).toBe(`${origin}/auth/telegram/start?returnTo=%2Fwalls%2F${wallId}`);
+      screen.queryByRole('link', { name: /Continue with (Google|Telegram)/i }),
+    ).toBeNull();
   });
 
   it.each(['scheduled', 'paused', 'ended'] as const)(
@@ -353,9 +353,13 @@ describe('public Wall and Free Claim UX', () => {
     expect(
       await screen.findByText('Your autograph is on the Wall.'),
     ).toBeTruthy();
+    const placed = await screen.findByAltText('Digital autograph in slot 1');
+    expect(placed.closest('li')?.hasAttribute('data-arrived')).toBe(true);
     expect(
-      await screen.findByAltText('Digital autograph in slot 1'),
-    ).toBeTruthy();
+      screen
+        .getByRole('complementary', { name: 'Wall overview' })
+        .querySelectorAll('[data-arrived]'),
+    ).toHaveLength(1);
     expect(
       await within(
         screen.getByRole('region', { name: 'Placement history' }),

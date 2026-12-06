@@ -120,7 +120,7 @@ describe('production-critical test gate', () => {
       'pnpm test:build-smoke',
       'pnpm test:e2e',
       'pnpm test:migration-image',
-      'docker buildx bake --file deploy/docker-bake.hcl release',
+      'docker buildx bake --file deploy/docker-bake.hcl --load release',
     ]) {
       expect(ci).toContain(`run: ${command}\n`);
     }

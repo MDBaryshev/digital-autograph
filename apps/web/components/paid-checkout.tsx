@@ -1,4 +1,5 @@
 'use client';
+import { SignInOptions } from './sign-in-options';
 import { useLocale } from './locale-provider';
 
 import { useEffect, useRef, useState } from 'react';
@@ -243,18 +244,14 @@ export function PaidCheckout({
       aria-labelledby="checkout-heading"
       aria-busy={busy}
     >
-      <p className="eyebrow">{t('Destka')}</p>
+      <p className="eyebrow">{t('supcube')}</p>
       <h2 id="checkout-heading" ref={heading} tabIndex={-1}>
         {t('Условия вашего заказа')}
       </h2>
       {anonymous ? (
         <>
           <p>{t('Войдите, чтобы проверить собственное бронирование.')}</p>
-          <a
-            href={`${apiOrigin}/auth/google/start?${new URLSearchParams({ returnTo })}`}
-          >
-            {t('Войти через Google')}
-          </a>
+          <SignInOptions apiOrigin={apiOrigin} returnTo={returnTo} />
         </>
       ) : null}
       {error && <p role="alert">{t(error)}</p>}
@@ -390,7 +387,7 @@ export function PaidCheckout({
           </form>
           <p>
             {t(
-              'Платёжные реквизиты вводятся только на защищённой странице ЮKassa. Destka не запрашивает номер карты, CVV/CVC, банковские пароли или SMS-коды.',
+              'Платёжные реквизиты вводятся только на защищённой странице ЮKassa. supcube не запрашивает номер карты, CVV/CVC, банковские пароли или SMS-коды.',
             )}
           </p>
           <p>
