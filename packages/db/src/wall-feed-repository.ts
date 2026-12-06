@@ -88,11 +88,13 @@ const rankedWalls = `
   ),
   activity AS (
     SELECT e.id, e.slug, e.display_name, e.status, e.slot_count, e.start_at, e.end_at,
-      coalesce(ap.title, '') AS title, f.creator_id IS NOT NULL AS followed,
+      CASE WHEN wd.wall_id IS NULL THEN coalesce(ap.title, '')
+        ELSE coalesce(wd.design->>'title', '') END AS title,
+      f.creator_id IS NOT NULL AS followed,
       m.signed_at, coalesce(r.shared, 0) AS shared,
       active.occupied,
-      date_trunc('milliseconds', greatest(e.updated_at, ap.public_updated_at, h.changed_at)) AS activity_at,
-      CASE WHEN h.changed_at > greatest(e.updated_at, ap.public_updated_at)
+      date_trunc('milliseconds', greatest(design.changed_at, h.changed_at)) AS activity_at,
+      CASE WHEN h.changed_at > design.changed_at
         THEN 'placement' ELSE 'wall' END AS activity_kind
     FROM candidate_ids candidates
     JOIN eligible e ON e.id = candidates.id
@@ -100,6 +102,10 @@ const rankedWalls = `
     LEFT JOIN mine m ON m.wall_id = e.id
     LEFT JOIN related r ON r.id = e.id
     LEFT JOIN account_appearance ap ON ap.user_id = e.profile_owner
+    LEFT JOIN wall_designs wd ON wd.wall_id = e.id
+    CROSS JOIN LATERAL (
+      SELECT greatest(e.updated_at, coalesce(wd.updated_at, ap.public_updated_at)) AS changed_at
+    ) design
     CROSS JOIN LATERAL (
       SELECT count(*)::integer AS occupied FROM slots s
       JOIN placements p ON p.slot_id = s.id AND p.ended_at IS NULL

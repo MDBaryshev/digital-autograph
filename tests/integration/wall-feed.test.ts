@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { SessionService } from '../../packages/auth/src';
 import { wallFeedResponse } from '../../packages/contracts/src';
+import { emptyWallDesign } from '../../packages/domain/src';
 import {
   createDatabase,
   createPgAppearanceRepository,
   createPgSessionRepository,
+  createPgWallDesignRepository,
   createPgWallFeedRepository,
   createPgWallRepository,
 } from '../../packages/db/src';
@@ -319,5 +321,54 @@ it('preserves public activity across discovery changes and retries while trackin
   });
   expect(new Date(changed.items[0]!.activityAt).getTime()).toBeGreaterThan(
     new Date(baseline.items[1]!.activityAt).getTime(),
+  );
+});
+
+it('uses the public Supcube design title and counts a design edit as Wall activity', async () => {
+  const designed = await wall(50, true, 5);
+  const recent = await wall(51, true, 1);
+  const appearance = createPgAppearanceRepository(database.pool);
+  await appearance.save(
+    designed.owner,
+    {
+      title: 'Legacy title',
+      description: '',
+      avatarDataUrl: null,
+      coverDataUrl: null,
+    },
+    'none',
+  );
+  await database.pool.query(
+    'UPDATE account_appearance SET public_updated_at = $1 WHERE user_id = $2',
+    [new Date(now - 5 * day), designed.owner],
+  );
+  for (const profile of [designed, recent])
+    await request('PUT', `/creators/${profile.slug}/follow`, actorToken);
+  const before = await feed('?mode=following', actorToken);
+  expect(before.items.map(({ id, title }) => [id, title])).toEqual([
+    [recent.id, ''],
+    [designed.id, 'Legacy title'],
+  ]);
+
+  await createPgWallDesignRepository(database.pool).save(
+    designed.owner,
+    designed.id,
+    {
+      revision: null,
+      design: { ...emptyWallDesign, title: 'Studio title' },
+    },
+  );
+  const publicWall = await createPgWallRepository(database.pool).findPublicWall(
+    designed.id,
+  );
+  const after = await feed('?mode=following', actorToken);
+  expect(publicWall?.appearance?.title).toBe('Studio title');
+  expect(after.items[0]).toMatchObject({
+    id: designed.id,
+    title: publicWall?.appearance?.title,
+    activityKind: 'wall',
+  });
+  expect(Date.parse(after.items[0]!.activityAt)).toBeGreaterThan(
+    Date.parse(before.items[0]!.activityAt),
   );
 });

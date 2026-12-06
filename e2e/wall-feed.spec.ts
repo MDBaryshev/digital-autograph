@@ -18,6 +18,14 @@ test('follows a creator from their profile, tracks their Wall, and controls disc
   );
 
   const owner = await (await scenario.actorContext(scenario.ownerId)).newPage();
+  const duplicateKeys: string[] = [];
+  owner.on('console', (message) => {
+    if (
+      message.type() === 'error' &&
+      message.text().includes('Encountered two children with the same key')
+    )
+      duplicateKeys.push(message.text());
+  });
   await owner.goto(base + '/me/walls');
   await owner.getByText('Feed visibility', { exact: true }).click();
   await owner.getByRole('button', { name: 'Show in recommendations' }).click();
@@ -63,4 +71,5 @@ test('follows a creator from their profile, tracks their Wall, and controls disc
   await expect(
     page.getByRole('heading', { name: 'No Walls in your feed yet' }),
   ).toBeVisible();
+  expect(duplicateKeys).toEqual([]);
 });

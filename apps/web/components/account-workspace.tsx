@@ -391,7 +391,7 @@ export function AccountWorkspace({
               </div>
               {isPublicWall(wall.status) && (
                 <WallDiscoveryControl
-                  key={wall.id}
+                  key={`discovery-${wall.id}`}
                   apiOrigin={apiOrigin}
                   wallId={wall.id}
                 />
