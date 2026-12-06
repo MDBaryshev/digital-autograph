@@ -2,6 +2,7 @@
 import { it, expect, vi, afterEach } from 'vitest';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { ShareControls } from './share-controls';
+import { StrictMode, useLayoutEffect } from 'react';
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -17,6 +18,42 @@ const original = {
 };
 const create = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Create share card' }));
+
+it('waits for mount effects before accepting a create during Strict Mode replay', async () => {
+  const fetcher = vi.fn<typeof fetch>(
+    async () => new Response(JSON.stringify({ id: 'mounted-share' })),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  function SubmitBeforeEffects() {
+    useLayoutEffect(() => {
+      screen
+        .getByRole('button', { name: 'Create share card' })
+        .closest('form')!
+        .dispatchEvent(
+          new window.Event('submit', { bubbles: true, cancelable: true }),
+        );
+    }, []);
+    return <ShareControls {...original} />;
+  }
+  render(
+    <StrictMode>
+      <SubmitBeforeEffects />
+    </StrictMode>,
+  );
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(
+    (
+      screen.getByRole('button', {
+        name: 'Create share card',
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(false);
+  await act(async () => {
+    create();
+  });
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect(screen.getByRole('link', { name: 'Open share card' })).toBeTruthy();
+});
 
 it.each(['complete', 'timeout'])(
   'lets detached share telemetry %s after a fast clipboard operation',

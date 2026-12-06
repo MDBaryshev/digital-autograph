@@ -26,20 +26,22 @@ function ScopedShareControls({ apiOrigin, wallId, slots }: ShareControlsProps) {
   const [shareId, setShareId] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState('');
   const operation = useRef<AbortController | null>(null);
   const isCurrent = (controller: AbortController) =>
     operation.current === controller && !controller.signal.aborted;
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Hydration replay must not start a write before mount cleanup has settled.
+    setReady(true);
+    return () => {
       operation.current?.abort();
       operation.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
   async function action(fn: (controller: AbortController) => Promise<void>) {
-    if (operation.current) return;
+    if (!ready || operation.current) return;
     const controller = new AbortController();
     operation.current = controller;
     setBusy(true);
@@ -95,7 +97,7 @@ function ScopedShareControls({ apiOrigin, wallId, slots }: ShareControlsProps) {
           });
         }}
       >
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy || !ready}>
           <legend>{t('Public card')}</legend>
           <label>
             {t('Your slot')}
@@ -124,7 +126,7 @@ function ScopedShareControls({ apiOrigin, wallId, slots }: ShareControlsProps) {
           </p>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !ready}
             onClick={() =>
               void action(async (controller) => {
                 void request(
@@ -159,7 +161,7 @@ function ScopedShareControls({ apiOrigin, wallId, slots }: ShareControlsProps) {
           </p>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !ready}
             onClick={() =>
               void action(async (controller) => {
                 await request(
@@ -179,7 +181,7 @@ function ScopedShareControls({ apiOrigin, wallId, slots }: ShareControlsProps) {
       )}
       <button
         type="button"
-        disabled={busy}
+        disabled={busy || !ready}
         onClick={() =>
           void action(async (controller) => {
             await request(
@@ -200,7 +202,7 @@ function ScopedShareControls({ apiOrigin, wallId, slots }: ShareControlsProps) {
       </button>
       <button
         type="button"
-        disabled={busy}
+        disabled={busy || !ready}
         onClick={() =>
           void action(async (controller) => {
             await request(
