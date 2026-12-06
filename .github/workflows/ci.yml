@@ -89,12 +89,6 @@ jobs:
       SESSION_TTL_SECONDS: 1209600
       TRUSTED_WEB_ORIGINS: http://127.0.0.1:3000,http://127.0.0.1:4000
       WEB_ORIGIN: http://127.0.0.1:3000
-      GOOGLE_CLIENT_ID: test-google-client-id
-      GOOGLE_CLIENT_SECRET: test-google-client-secret
-      GOOGLE_REDIRECT_URI: http://127.0.0.1:4000/auth/google/callback
-      TELEGRAM_CLIENT_ID: test-telegram-client-id
-      TELEGRAM_CLIENT_SECRET: test-telegram-client-secret
-      TELEGRAM_REDIRECT_URI: http://127.0.0.1:4000/auth/telegram/callback
       API_INTERNAL_URL: http://127.0.0.1:4000
       API_PUBLIC_ORIGIN: http://127.0.0.1:4000
       S3_ENDPOINT: http://127.0.0.1:9000
@@ -119,6 +113,11 @@ jobs:
         run: pnpm security:audit
       - name: Verify pinned DOCX conversion and canonical bytes
         run: python3 scripts/legal-canonical.py --check
+      - name: Verify unpublished legal draft provenance and reverse reconstruction
+        run: |
+          git fetch --no-tags --depth=1 origin a626529196e77c2245df0ec8ec7f40d3fc2a22c4
+          node docs/legal/drafts/ugc-safety-20261127/full-text/build.mjs --check
+          node docs/legal/drafts/ugc-safety-20261127/full-text/verify-manifest.mjs --check
       - run: pnpm format:check
       - name: Verify brand tokens, exports and approved contrast pairs
         run: pnpm brand:check
@@ -153,13 +152,34 @@ jobs:
       - uses: docker/setup-buildx-action@v4
       - name: Build release container targets
         env:
-          YC_REGISTRY_ID: ci-placeholder
-          IMAGE_TAG: ci-placeholder
-        run: docker buildx bake --file deploy/docker-bake.hcl release
+          YC_REGISTRY_ID: candidate
+          IMAGE_TAG: ${{ github.sha }}
+        run: docker buildx bake --file deploy/docker-bake.hcl --load release
       - name: Verify runner sudo authorization without TTY
         run: pnpm test:runner-authorization
       - name: Run migration image twice without TTY on clean PostgreSQL
         run: pnpm test:migration-image
+      - name: Package non-deployable image preview for integration review
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.head_ref == 'codex/subcube-release-integration'
+        env:
+          YC_REGISTRY_ID: candidate
+          IMAGE_TAG: ${{ github.sha }}
+        run: node scripts/package-candidate-images.mjs "$RUNNER_TEMP/supcube-candidate"
+      - name: Upload short-lived candidate image preview
+        if: >-
+          success() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.head_ref == 'codex/subcube-release-integration'
+        uses: actions/upload-artifact@v7
+        with:
+          name: supcube-image-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/supcube-candidate/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
   e2e:
     timeout-minutes: 30
     runs-on: ubuntu-latest
@@ -187,12 +207,6 @@ jobs:
       SESSION_TTL_SECONDS: 1209600
       TRUSTED_WEB_ORIGINS: http://127.0.0.1:3000,http://127.0.0.1:4000
       WEB_ORIGIN: http://127.0.0.1:3000
-      GOOGLE_CLIENT_ID: test-google-client-id
-      GOOGLE_CLIENT_SECRET: test-google-client-secret
-      GOOGLE_REDIRECT_URI: http://127.0.0.1:4000/auth/google/callback
-      TELEGRAM_CLIENT_ID: test-telegram-client-id
-      TELEGRAM_CLIENT_SECRET: test-telegram-client-secret
-      TELEGRAM_REDIRECT_URI: http://127.0.0.1:4000/auth/telegram/callback
       API_INTERNAL_URL: http://127.0.0.1:4000
       API_PUBLIC_ORIGIN: http://127.0.0.1:4000
       S3_ENDPOINT: http://127.0.0.1:9000

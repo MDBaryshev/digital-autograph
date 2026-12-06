@@ -1,5 +1,8 @@
 # Manual deployment on the existing single VM
 
+For the prepared supcube domain transition, see [supcube launch](subcube-launch.md).
+Its Caddy configuration requires the same explicit public-domain approval as Destka.
+
 The supported path is manual SSH with the existing Docker Compose project.
 **Release stays disabled. Never restore the old GitHub runner or its sudo/Docker
 access.** The old SHA-only `deploy-on-vm.sh SHA` and `rollback` entrypoints now
