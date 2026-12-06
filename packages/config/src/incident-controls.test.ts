@@ -9,9 +9,8 @@ const base = {
   SESSION_TTL_SECONDS: '1209600',
   TRUSTED_WEB_ORIGINS: 'http://127.0.0.1:3000',
   WEB_ORIGIN: 'http://127.0.0.1:3000',
-  GOOGLE_CLIENT_ID: 'test-client',
-  GOOGLE_CLIENT_SECRET: 'test-secret',
-  GOOGLE_REDIRECT_URI: 'http://127.0.0.1:4000/auth/google/callback',
+
+  API_PUBLIC_ORIGIN: 'http://127.0.0.1:4000',
   TELEGRAM_CLIENT_ID: 'test-client',
   TELEGRAM_CLIENT_SECRET: 'test-secret',
   TELEGRAM_REDIRECT_URI: 'http://127.0.0.1:4000/auth/telegram/callback',
@@ -57,4 +56,22 @@ describe('operator incident settings', () => {
       }
     },
   );
+});
+
+describe('community cube publication', () => {
+  it('keeps publication off by default and requires first-use enforcement before enabling it', () => {
+    expect(loadApiConfig(base).COMMUNITY_CUBE_PUBLICATION_ENABLED).toBe(false);
+    expect(() =>
+      loadApiConfig({ ...base, COMMUNITY_CUBE_PUBLICATION_ENABLED: 'true' }),
+    ).toThrow(
+      /COMMUNITY_CUBE_PUBLICATION_ENABLED: requires first-use enforcement/,
+    );
+    expect(
+      loadApiConfig({
+        ...base,
+        COMMUNITY_CUBE_PUBLICATION_ENABLED: 'true',
+        FIRST_USE_ENFORCEMENT_ENABLED: 'true',
+      }).COMMUNITY_CUBE_PUBLICATION_ENABLED,
+    ).toBe(true);
+  });
 });

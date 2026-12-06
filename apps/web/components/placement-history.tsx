@@ -1,8 +1,6 @@
 'use client';
+import { SignInOptions } from './sign-in-options';
 import { useLocale } from './locale-provider';
-
-import { YandexSignIn } from './yandex-sign-in';
-import { VkIdSignIn } from './vk-id-sign-in';
 
 import { useEffect, useState } from 'react';
 import {
@@ -38,6 +36,22 @@ export function WallPlacementHistory({
   wallId: string;
   apiOrigin: string;
 }) {
+  return (
+    <WallHistory
+      key={JSON.stringify([apiOrigin, wallId, refreshVersion])}
+      wallId={wallId}
+      apiOrigin={apiOrigin}
+    />
+  );
+}
+
+function WallHistory({
+  wallId,
+  apiOrigin,
+}: {
+  wallId: string;
+  apiOrigin: string;
+}) {
   const { t } = useLocale();
 
   const [items, setItems] = useState<Array<
@@ -53,6 +67,8 @@ export function WallPlacementHistory({
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setItems(null);
+    setError(false);
     placementHistoryApi(apiOrigin)
       .wall(wallId, controller.signal)
       .then((history) => {
@@ -62,13 +78,16 @@ export function WallPlacementHistory({
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError(true);
+        if (!controller.signal.aborted) {
+          setItems(null);
+          setError(true);
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [apiOrigin, wallId, refreshVersion, retry]);
+  }, [apiOrigin, wallId, retry]);
 
   return (
     <section
@@ -137,6 +156,10 @@ export function WallPlacementHistory({
 }
 
 export function UserPlacementHistory({ apiOrigin }: { apiOrigin: string }) {
+  return <UserHistory key={apiOrigin} apiOrigin={apiOrigin} />;
+}
+
+function UserHistory({ apiOrigin }: { apiOrigin: string }) {
   const { t } = useLocale();
 
   const [auth, setAuth] = useState<
@@ -181,20 +204,12 @@ export function UserPlacementHistory({ apiOrigin }: { apiOrigin: string }) {
     return <p role="status">{t('Checking sign-in…')}</p>;
   }
   if (auth === 'anonymous') {
-    const returnTo = encodeURIComponent('/me/placements');
     return (
       <section className={styles.history}>
         <p>{t('Sign in to view your placement history.')}</p>
-        <p className={styles.actions}>
-          <a href={`${apiOrigin}/auth/google/start?returnTo=${returnTo}`}>
-            {t('Continue with Google')}
-          </a>
-          <a href={`${apiOrigin}/auth/telegram/start?returnTo=${returnTo}`}>
-            {t('Continue with Telegram')}
-          </a>
-          <YandexSignIn apiOrigin={apiOrigin} returnTo="/me/placements" />
-          <VkIdSignIn apiOrigin={apiOrigin} returnTo="/me/placements" />
-        </p>
+        <div className={styles.actions}>
+          <SignInOptions apiOrigin={apiOrigin} returnTo="/me/placements" />
+        </div>
       </section>
     );
   }
