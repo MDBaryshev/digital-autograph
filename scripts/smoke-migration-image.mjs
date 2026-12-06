@@ -128,7 +128,7 @@ try {
        if (!fs.existsSync(path)) throw new Error('Missing ' + path);
        console.log(path + ': PASS (' + fs.realpathSync(path) + ')');
      }
-     for (const path of ['/workspace/apps', '/workspace/node_modules', '/out',
+     for (const path of ['/workspace/apps', '/out',
        '/root/.local/share/pnpm/store']) {
        if (fs.existsSync(path)) throw new Error('Build-only files retained: ' + path);
      }`,

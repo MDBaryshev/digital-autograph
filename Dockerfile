@@ -54,14 +54,13 @@ USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
 
-FROM build AS migration-package
-# Include drizzle-kit (a db devDependency), without retaining the web build or store.
-RUN pnpm --filter @digital-autograph/db deploy --legacy /out/migration
-
 FROM node:24-bookworm-slim AS migration
 ARG SOURCE_SHA=unverified
 LABEL org.opencontainers.image.revision=$SOURCE_SHA
 ENV NODE_ENV=production
+# Preserve the tested workspace dependency links, excluding apps, deploy outputs and store.
+WORKDIR /workspace
+COPY --from=build /workspace/node_modules/ ./node_modules/
+COPY --from=build /workspace/packages/ ./packages/
 WORKDIR /workspace/packages/db
-COPY --from=migration-package /out/migration/ ./
 CMD ["./node_modules/.bin/drizzle-kit", "migrate"]
