@@ -31,6 +31,11 @@ GRANT SELECT,INSERT ON community_cube_placements TO da_api;
 GRANT UPDATE(withdrawn_at) ON community_cube_placements TO da_api;
 GRANT SELECT ON community_cube_state TO da_api;
 GRANT UPDATE(generation) ON community_cube_state TO da_api;
+DO $$ BEGIN
+  IF to_regclass('public.creator_follows') IS NOT NULL THEN
+    GRANT SELECT,INSERT,DELETE ON creator_follows TO da_api;
+  END IF;
+END $$;
 GRANT SELECT,INSERT ON ai_autograph_requests TO da_api;
 GRANT UPDATE(state,result,finished_at) ON ai_autograph_requests TO da_api;
 GRANT INSERT ON creators,creator_profiles TO da_api;

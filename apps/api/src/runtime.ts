@@ -9,6 +9,7 @@ import { registerCommunityCubeRoutes } from './community-cube';
 import { registerAiAutographs } from './ai-autographs';
 import { registerAccountWorkspace } from './account-workspace';
 import { registerAdminLookup } from './admin-lookup';
+import { registerWallFeedRoutes } from './walls/feed-http';
 import { loadApiStartupConfig } from './startup-config';
 import type { LegalHttp } from './legal-http';
 import {
@@ -41,6 +42,7 @@ import {
   createPgProviderIdentityRepository,
   createPgSessionRepository,
   createPgWallRepository,
+  createPgWallFeedRepository,
   createPgPlacementHistoryRepository,
   createPgFreeClaimRepository,
   createPgPublicPlacementMediaRepository,
@@ -300,6 +302,7 @@ export async function startApi(
     storage,
     config.COMMUNITY_CUBE_PUBLICATION_ENABLED,
   );
+  registerWallFeedRoutes(app, createPgWallFeedRepository(database.pool));
   let closing = false;
 
   const shutdown = async (): Promise<void> => {

@@ -3,6 +3,7 @@ import { TelegramConnection } from './telegram-connection';
 import { ProfileAvatarEditor } from './profile-avatar-editor';
 import { OwnerRejectionDetails } from './owner-rejection-details';
 import { WallLifecycleControls } from './wall-lifecycle-controls';
+import { WallDiscoveryControl } from './wall-feed-controls';
 import type { AutographStatus, WallStatus } from '@digital-autograph/domain';
 import { isPublicWall } from '@digital-autograph/domain';
 import { useEffect, useRef, useState } from 'react';
@@ -388,6 +389,13 @@ export function AccountWorkspace({
                   <a href={`/walls/${wall.id}`}>{t('Open Wall')}</a>
                 )}
               </div>
+              {isPublicWall(wall.status) && (
+                <WallDiscoveryControl
+                  key={`discovery-${wall.id}`}
+                  apiOrigin={apiOrigin}
+                  wallId={wall.id}
+                />
+              )}
               <WallLifecycleControls
                 key={wall.id}
                 apiOrigin={apiOrigin}

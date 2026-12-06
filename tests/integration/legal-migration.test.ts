@@ -180,10 +180,11 @@ it('upgrades populated A02 processing jobs while preserving adopted and unknown 
     rmSync(temp, { recursive: true, force: true });
   }
 }, 60000);
-it.each([17, 19, 27, 30])(
+it.each([17, 19, 27, 30, 31])(
   'migrates clean DB twice and upgrades populated pre-00%s preserving existing checkout evidence without fabricating historical acceptance',
   async (beforeIndex) => {
     const hasHistoricalConfirmation = beforeIndex >= 27;
+    const confirmedSeconds = beforeIndex >= 31 ? 2700 : 900;
     const name = `autograph_test_legal_${randomUUID().replaceAll('-', '')}`;
     const u = new URL(value!);
     u.pathname = `/${name}`;
@@ -288,9 +289,9 @@ it.each([17, 19, 27, 30])(
         if (hasHistoricalConfirmation) {
           await seed.query(
             `INSERT INTO checkout_confirmations(order_id,user_id,reservation_id,autograph_id,amount_minor,currency,guaranteed_visibility_seconds,reservation_expires_at,target_placement_id,pricing_config_id,offer_version,offer_hash,content_rules_version,content_rules_hash,refund_policy_version,refund_policy_hash)
-            SELECT o.id,o.user_id,o.reservation_id,o.autograph_id,o.amount_minor,o.currency,900,r.expires_at,o.target_placement_id,o.pricing_config_id,o.offer_version,o.offer_hash,o.content_rules_version,o.content_rules_hash,o.refund_policy_version,o.refund_policy_hash
+            SELECT o.id,o.user_id,o.reservation_id,o.autograph_id,o.amount_minor,o.currency,$2,r.expires_at,o.target_placement_id,o.pricing_config_id,o.offer_version,o.offer_hash,o.content_rules_version,o.content_rules_hash,o.refund_policy_version,o.refund_policy_hash
             FROM payment_orders o JOIN takeover_reservations r ON r.id=o.reservation_id WHERE o.id=$1`,
-            [order.rows[0].id],
+            [order.rows[0].id, confirmedSeconds],
           );
         }
         await seed.query(
@@ -328,6 +329,13 @@ it.each([17, 19, 27, 30])(
           ),
         );
       await migrate(name, folder);
+      expect(
+        (
+          await db.pool.query('SELECT discoverable FROM walls WHERE id = $1', [
+            wall,
+          ])
+        ).rows[0].discoverable,
+      ).toBe(false);
       for (const t of tables) {
         const subtraction =
           t === 'payment_orders' && beforeIndex === 17
@@ -364,7 +372,7 @@ it.each([17, 19, 27, 30])(
               'SELECT guaranteed_visibility_seconds FROM checkout_confirmations',
             )
           ).rows[0].guaranteed_visibility_seconds,
-        ).toBe(900);
+        ).toBe(confirmedSeconds);
       expect(
         (await db.pool.query('SELECT * FROM legal_evidence_events')).rowCount,
       ).toBe(0);
@@ -466,7 +474,7 @@ it('applies all migrations to a clean database and repeats idempotently', async 
           "SELECT count(*)::int AS count FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'",
         )
       ).rows[0].count,
-    ).toBe(47);
+    ).toBe(48);
     expect(
       (
         await db.pool.query(

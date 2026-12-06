@@ -128,3 +128,8 @@ export {
   AdminLookupForbidden,
   type AdminLookupRepository,
 } from './admin-lookup-repository';
+
+export {
+  createPgWallFeedRepository,
+  type WallFeedRepository,
+} from './wall-feed-repository';

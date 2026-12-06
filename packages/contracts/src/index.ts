@@ -20,3 +20,4 @@ export * from './checkout';
 export * from './payment-status';
 
 export * from './email-auth';
+export * from './wall-feed';
