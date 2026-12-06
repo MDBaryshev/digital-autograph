@@ -1,39 +1,65 @@
 'use client';
 import { useLocale } from './locale-provider';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { notificationRequest as request } from '../lib/notification-api';
 import styles from './notification-panel.module.css';
-export function ShareControls({
-  apiOrigin,
-  wallId,
-  slots,
-}: {
+type ShareControlsProps = {
   apiOrigin: string;
   wallId: string;
   slots: Array<{ id: string; position: number }>;
-}) {
+};
+
+export function ShareControls(props: ShareControlsProps) {
+  return (
+    <ScopedShareControls
+      key={JSON.stringify([props.apiOrigin, props.wallId])}
+      {...props}
+    />
+  );
+}
+
+function ScopedShareControls({ apiOrigin, wallId, slots }: ShareControlsProps) {
   const { t } = useLocale();
 
   const [slotId, setSlotId] = useState('');
-  const [alias, setAlias] = useState('');
-  const [consent, setConsent] = useState(false);
   const [shareId, setShareId] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState('');
-  async function action(fn: () => Promise<void>) {
-    if (busy) return;
+  const operation = useRef<AbortController | null>(null);
+  const isCurrent = (controller: AbortController) =>
+    operation.current === controller && !controller.signal.aborted;
+  useEffect(() => {
+    // Hydration replay must not start a write before mount cleanup has settled.
+    setReady(true);
+    return () => {
+      operation.current?.abort();
+      operation.current = null;
+    };
+  }, []);
+  async function action(fn: (controller: AbortController) => Promise<void>) {
+    if (!ready || operation.current) return;
+    const controller = new AbortController();
+    operation.current = controller;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      await fn();
+      await fn(controller);
     } catch (e) {
-      setError((e as Error).message);
+      if (isCurrent(controller))
+        setError(
+          e instanceof Error ? e.message : 'Request failed. Please retry.',
+        );
     } finally {
-      setBusy(false);
+      if (operation.current === controller) {
+        operation.current = null;
+        setBusy(false);
+      }
+      controller.abort();
     }
   }
   const url =
@@ -54,7 +80,7 @@ export function ShareControls({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void action(async () => {
+          void action(async (controller) => {
             const result = await request<{ id: string }>(
               apiOrigin,
               '/me/shares',
@@ -62,15 +88,16 @@ export function ShareControls({
               {
                 wallId,
                 ...(slotId ? { slotId } : {}),
-                ...(alias ? { publicAlias: alias, publishAlias: consent } : {}),
               },
+              controller.signal,
             );
+            if (!isCurrent(controller)) return;
             setShareId(result.id);
             setCopied(false);
           });
         }}
       >
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy || !ready}>
           <legend>{t('Public card')}</legend>
           <label>
             {t('Your slot')}
@@ -84,25 +111,12 @@ export function ShareControls({
               ))}
             </select>
           </label>
-          <label>
-            {t('Public username (optional)')}
-            <input
-              maxLength={40}
-              value={alias}
-              onChange={(e) => setAlias(e.target.value)}
-            />
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-            />{' '}
-            {t('Publish this username on a public card')}
-          </label>
-          <button type="submit" disabled={!!alias && !consent}>
-            {t('Create share card')}
-          </button>
+          <p>
+            {t(
+              'Share cards show the Wall author and slot or final Wall. Participant usernames are currently unavailable.',
+            )}
+          </p>
+          <button type="submit">{t('Create share card')}</button>
         </fieldset>
       </form>
       {shareId && (
@@ -112,9 +126,9 @@ export function ShareControls({
           </p>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !ready}
             onClick={() =>
-              void action(async () => {
+              void action(async (controller) => {
                 void request(
                   apiOrigin,
                   `/public/shares/${shareId}/interactions`,
@@ -123,17 +137,18 @@ export function ShareControls({
                 ).catch(() => {});
                 if (navigator.share) {
                   try {
-                    await navigator.share({ title: 'Destka', url });
+                    await navigator.share({ title: 'supcube', url });
                     return;
                   } catch (e) {
                     if (e instanceof Error && e.name === 'AbortError') return;
                   }
                 }
+                if (!isCurrent(controller)) return;
                 try {
                   await navigator.clipboard.writeText(url);
-                  setCopied(true);
+                  if (isCurrent(controller)) setCopied(true);
                 } catch {
-                  setError(`Copy this link: ${url}`);
+                  if (isCurrent(controller)) setError(`Copy this link: ${url}`);
                 }
               })
             }
@@ -146,11 +161,17 @@ export function ShareControls({
           </p>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !ready}
             onClick={() =>
-              void action(async () => {
-                await request(apiOrigin, `/me/shares/${shareId}`, 'DELETE');
-                setShareId('');
+              void action(async (controller) => {
+                await request(
+                  apiOrigin,
+                  `/me/shares/${shareId}`,
+                  'DELETE',
+                  undefined,
+                  controller.signal,
+                );
+                if (isCurrent(controller)) setShareId('');
               })
             }
           >
@@ -160,15 +181,17 @@ export function ShareControls({
       )}
       <button
         type="button"
-        disabled={busy}
+        disabled={busy || !ready}
         onClick={() =>
-          void action(async () => {
+          void action(async (controller) => {
             await request(
               apiOrigin,
               `/me/notifications/walls/${wallId}`,
               'PUT',
               { enabled: true },
+              controller.signal,
             );
+            if (!isCurrent(controller)) return;
             setNotice(
               'Wall reminders enabled. Manage channels in Notifications.',
             );
@@ -179,16 +202,18 @@ export function ShareControls({
       </button>
       <button
         type="button"
-        disabled={busy}
+        disabled={busy || !ready}
         onClick={() =>
-          void action(async () => {
+          void action(async (controller) => {
             await request(
               apiOrigin,
               `/me/notifications/walls/${wallId}`,
               'PUT',
               { enabled: false },
+              controller.signal,
             );
-            setNotice('Unsubscribed from Wall reminders.');
+            if (isCurrent(controller))
+              setNotice('Unsubscribed from Wall reminders.');
           })
         }
       >
