@@ -1,5 +1,5 @@
 {
-  "id": "d973bd50-06f1-4f6c-b29d-4abf1aa7bcc5",
+  "id": "9b17f593-3f25-4184-b978-90495695c09f",
   "prevId": "ce904a04-2059-4983-9d76-0e5a0d90e0a9",
   "version": "7",
   "dialect": "postgresql",
@@ -58,12 +58,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "public_updated_at": {
-          "name": "public_updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
@@ -1774,89 +1768,6 @@
           "value": "\"creator_earnings\".\"currency\" = 'RUB' AND \"creator_earnings\".\"share_bps\" BETWEEN 0 AND 10000 AND \"creator_earnings\".\"gross_amount_minor\" BETWEEN 1 AND 100000000000 AND \"creator_earnings\".\"amount_minor\" = (\"creator_earnings\".\"gross_amount_minor\" * \"creator_earnings\".\"share_bps\") / 10000"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.creator_follows": {
-      "name": "creator_follows",
-      "schema": "",
-      "columns": {
-        "follower_user_id": {
-          "name": "follower_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "creator_follows_creator_idx": {
-          "name": "creator_follows_creator_idx",
-          "columns": [
-            {
-              "expression": "creator_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "creator_follows_follower_user_id_users_id_fk": {
-          "name": "creator_follows_follower_user_id_users_id_fk",
-          "tableFrom": "creator_follows",
-          "tableTo": "users",
-          "columnsFrom": [
-            "follower_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "creator_follows_creator_id_creators_id_fk": {
-          "name": "creator_follows_creator_id_creators_id_fk",
-          "tableFrom": "creator_follows",
-          "tableTo": "creators",
-          "columnsFrom": [
-            "creator_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "creator_follows_follower_user_id_creator_id_pk": {
-          "name": "creator_follows_follower_user_id_creator_id_pk",
-          "columns": [
-            "follower_user_id",
-            "creator_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.creator_profiles": {
@@ -5041,6 +4952,146 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.wall_design_templates": {
+      "name": "wall_design_templates",
+      "schema": "",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "varchar(64)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "author_user_id": {
+          "name": "author_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "design": {
+          "name": "design",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "wall_design_templates_author_user_id_users_id_fk": {
+          "name": "wall_design_templates_author_user_id_users_id_fk",
+          "tableFrom": "wall_design_templates",
+          "tableTo": "users",
+          "columnsFrom": [
+            "author_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "wall_design_templates_created_by_users_id_fk": {
+          "name": "wall_design_templates_created_by_users_id_fk",
+          "tableFrom": "wall_design_templates",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "wall_design_template_bounded": {
+          "name": "wall_design_template_bounded",
+          "value": "jsonb_typeof(\"wall_design_templates\".\"design\") = 'object' AND octet_length(\"wall_design_templates\".\"design\"::text) < 710000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.wall_designs": {
+      "name": "wall_designs",
+      "schema": "",
+      "columns": {
+        "wall_id": {
+          "name": "wall_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "design": {
+          "name": "design",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "wall_designs_wall_id_walls_id_fk": {
+          "name": "wall_designs_wall_id_walls_id_fk",
+          "tableFrom": "wall_designs",
+          "tableTo": "walls",
+          "columnsFrom": [
+            "wall_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "wall_design_bounded": {
+          "name": "wall_design_bounded",
+          "value": "jsonb_typeof(\"wall_designs\".\"design\") = 'object' AND octet_length(\"wall_designs\".\"design\"::text) < 710000"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.wall_free_claims": {
       "name": "wall_free_claims",
       "schema": "",
@@ -5288,13 +5339,6 @@
           "notNull": true,
           "default": "'draft'"
         },
-        "discoverable": {
-          "name": "discoverable",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "start_at": {
           "name": "start_at",
           "type": "timestamp with time zone",
@@ -5383,28 +5427,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "walls_discoverable_recent_idx": {
-          "name": "walls_discoverable_recent_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"walls\".\"discoverable\" AND \"walls\".\"status\" IN ('scheduled', 'live', 'paused', 'ended')",
           "concurrently": false,
           "method": "btree",
           "with": {}

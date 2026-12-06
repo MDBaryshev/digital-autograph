@@ -1,5 +1,8 @@
 # Manual deployment on the existing single VM
 
+For the prepared supcube domain transition, see [supcube launch](subcube-launch.md).
+Its Caddy configuration requires the same explicit public-domain approval as Destka.
+
 The supported path is manual SSH with the existing Docker Compose project.
 **Release stays disabled. Never restore the old GitHub runner or its sudo/Docker
 access.** The old SHA-only `deploy-on-vm.sh SHA` and `rollback` entrypoints now
@@ -15,6 +18,18 @@ continue; no additional fixed monthly resource is introduced.
 The proposed [GitHub prepared-release button](github-staging-button.md) transports
 only the final owner-approved `start` phase. Package/backup/restore/migration gates
 below remain mandatory; it does not enable the historical Release.
+
+## EGO-185 paid-protection compatibility
+
+The 0030 migration adds the new 2700-second checkout evidence guard. Before any
+new payment admission, replace every API/worker binary and apply the reviewed
+`postgres-runtime.sql`: the notification worker now needs SELECT only on
+`payment_orders(id,placement_id)` and
+`checkout_confirmations(order_id,guaranteed_visibility_seconds)`. It receives no
+financial-column read or payment write privilege. Existing checkout evidence and
+legacy protection durations remain unchanged. Migration alone does not grant
+these operator-managed runtime privileges. Keep payment admission closed until
+the coordinated migration, runtime grants and binary replacement are verified.
 
 ## Before the owner authorizes a server change
 
@@ -301,7 +316,7 @@ sets the corresponding private values; Web uses the approved API origin.
 
 Website/Merchant acceptance remains open until actual privacy/OAuth/mobile/legal
 checks. Keep unapproved legal documents unpublished and all paid operations off.
-Prices stay89RUB minimum,+100 per successful takeover,cap4989,900s protection,
+Prices stay89RUB minimum,+100 per successful takeover,cap4989,2700s protection,
 creator50%. No YooKassa activation or merchant submission is included.
 
 Preserve the paid recovery snapshot and root-only historical runner evidence.

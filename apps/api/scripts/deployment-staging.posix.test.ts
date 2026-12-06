@@ -17,6 +17,7 @@ import {
   fingerprint,
   sha256,
   fileHash,
+  validateManifest,
 } from '../../../deploy/manual-deploy.mjs';
 const toolFiles = [
   'manual-deploy.mjs',
@@ -24,6 +25,8 @@ const toolFiles = [
   'deploy-on-vm.sh',
   'Caddyfile',
   'Caddyfile.destka',
+  'Caddyfile.subcube',
+  'Caddyfile.supcube',
   'postgres-bootstrap.sql',
   'postgres-preflight.sql',
   'postgres-normalize.sql',
@@ -535,6 +538,33 @@ it('retains the exact previous env only as private evidence while removing all p
         readFileSync(path.join(target, 'api.env'), 'utf8'),
       ),
     ).toBe(false);
+  } finally {
+    rmSync(f.dir, { recursive: true, force: true });
+  }
+});
+
+// Every reviewed migration, including paid protection 0030, must be deployable.
+it('accepts the 32-migration release and rejects unreviewed counts', () => {
+  const f = fixture();
+  try {
+    const m = {
+      ...f.m,
+      migrations: Array.from({ length: 32 }, (_, i) => ({
+        hash: 'a'.repeat(64),
+        created_at: i,
+      })),
+    };
+    expect(() => validateManifest(m)).not.toThrow();
+    for (const count of [23, 33])
+      expect(() =>
+        validateManifest({
+          ...m,
+          migrations: Array.from({ length: count }, (_, i) => ({
+            hash: 'a'.repeat(64),
+            created_at: i,
+          })),
+        }),
+      ).toThrow('Proof/tool/migration hashes required');
   } finally {
     rmSync(f.dir, { recursive: true, force: true });
   }

@@ -1,9 +1,13 @@
+import type { WallDesignStyle } from '@digital-autograph/domain';
+
 export type PublicWall = {
+  serverNow?: string;
   appearance?: {
     title: string;
     description: string;
     avatarDataUrl: string | null;
     coverDataUrl: string | null;
+    style?: WallDesignStyle;
   };
   id: string;
   status: 'scheduled' | 'live' | 'paused' | 'ended';
@@ -15,6 +19,8 @@ export type PublicWall = {
     id: string;
     position: number;
     occupied: boolean;
+    reservationExpiresAt?: string | null;
+    takeoverAvailableAt?: string | null;
     currentPlacement: null | {
       id: string;
       source: 'free_claim' | 'takeover' | 'admin';

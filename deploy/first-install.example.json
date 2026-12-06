@@ -1,0 +1,56 @@
+{
+  "environment": "staging",
+  "sourceSha": "REPLACE_WITH_REVIEWED_FULL_SOURCE_SHA",
+  "caddyConfig": "Caddyfile.supcube",
+  "domains": { "web": "supcube.ru", "api": "api.supcube.ru" },
+  "database": {
+    "host": "postgres",
+    "published": false,
+    "network": "internal",
+    "empty": false
+  },
+  "images": {
+    "api": "REPLACE_WITH_IMMUTABLE_SHA256_DIGEST",
+    "web": "REPLACE_WITH_IMMUTABLE_SHA256_DIGEST",
+    "worker": "REPLACE_WITH_IMMUTABLE_SHA256_DIGEST",
+    "migration": "REPLACE_WITH_IMMUTABLE_SHA256_DIGEST",
+    "postgres": "REPLACE_WITH_IMMUTABLE_SHA256_DIGEST",
+    "caddy": "REPLACE_WITH_IMMUTABLE_SHA256_DIGEST"
+  },
+  "archives": {
+    "api": {
+      "file": "application-images.tar.gz",
+      "sha256": "REPLACE_WITH_SHA256"
+    },
+    "web": {
+      "file": "application-images.tar.gz",
+      "sha256": "REPLACE_WITH_SHA256"
+    },
+    "worker": {
+      "file": "application-images.tar.gz",
+      "sha256": "REPLACE_WITH_SHA256"
+    },
+    "migration": {
+      "file": "application-images.tar.gz",
+      "sha256": "REPLACE_WITH_SHA256"
+    },
+    "postgres": { "file": "postgres.tar", "sha256": "REPLACE_WITH_SHA256" },
+    "caddy": { "file": "caddy.tar", "sha256": "REPLACE_WITH_SHA256" }
+  },
+  "flags": {
+    "DISABLE_NEW_PAYMENTS": true,
+    "DISABLE_FREE_CLAIMS": true,
+    "YANDEX_AUTH_ENABLED": false,
+    "YANDEX_AUTH_APPROVED": false,
+    "VK_AUTH_ENABLED": false,
+    "VK_AUTH_APPROVED": false,
+    "EMAIL_AUTH_ENABLED": false,
+    "TELEGRAM_LINK_ENABLED": false,
+    "AI_AUTOGRAPH_GENERATION_ENABLED": false,
+    "AI_AUTOGRAPH_MODERATION_ENABLED": false,
+    "COMMUNITY_CUBE_PUBLICATION_ENABLED": false,
+    "CREATOR_PROFILE_PUBLICATION_APPROVED": false,
+    "FIRST_USE_ENFORCEMENT_ENABLED": false,
+    "ENABLE_TEST_AUTH_SEAM": false
+  }
+}

@@ -49,13 +49,18 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build --chown=node:node /workspace/apps/web/.next/standalone/ ./
 COPY --from=build --chown=node:node /workspace/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=node:node /workspace/apps/web/public/ ./apps/web/public/
 USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
 
-FROM build AS migration
+FROM node:24-bookworm-slim AS migration
 ARG SOURCE_SHA=unverified
 LABEL org.opencontainers.image.revision=$SOURCE_SHA
 ENV NODE_ENV=production
+# Preserve the tested workspace dependency links, excluding apps, deploy outputs and store.
+WORKDIR /workspace
+COPY --from=build /workspace/node_modules/ ./node_modules/
+COPY --from=build /workspace/packages/ ./packages/
 WORKDIR /workspace/packages/db
 CMD ["./node_modules/.bin/drizzle-kit", "migrate"]

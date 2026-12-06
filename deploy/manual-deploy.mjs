@@ -94,7 +94,7 @@ export function validateManifest(m) {
   if (
     !hash.test(m.toolBundleSha256) ||
     !Array.isArray(m.migrations) ||
-    ![24, 25, 26, 27, 28].includes(m.migrations.length) ||
+    ![24, 25, 26, 27, 28, 29, 30, 31, 32].includes(m.migrations.length) ||
     m.migrations.some(
       (x) => !hash.test(x.hash) || !Number.isSafeInteger(x.created_at),
     )
@@ -106,11 +106,17 @@ export function validateManifest(m) {
     m.drainSeconds > 3600
   )
     throw Error('Invalid drain bound');
+  const publicDomains = {
+    'Caddyfile.destka': 'destka.ru',
+    'Caddyfile.subcube': 'subcube.ru',
+    'Caddyfile.supcube': 'supcube.ru',
+  };
+  const publicDomain = publicDomains[m.caddyConfig];
   if (
-    !['Caddyfile', 'Caddyfile.destka'].includes(m.caddyConfig) ||
-    (m.caddyConfig === 'Caddyfile.destka' &&
-      (m.domains.web !== 'destka.ru' ||
-        m.domains.api !== 'api.destka.ru' ||
+    !['Caddyfile', ...Object.keys(publicDomains)].includes(m.caddyConfig) ||
+    (publicDomain &&
+      (m.domains.web !== publicDomain ||
+        m.domains.api !== `api.${publicDomain}` ||
         m.publicDomainApproved !== true))
   )
     throw Error('Separate domain approval required');
@@ -121,13 +127,15 @@ export function validateManifest(m) {
     m.runtimeSecretIds.some((id) => !/^[a-z0-9]{20}$/.test(id))
   )
     throw Error('Exact two runtime secret IDs required');
-  if (
-    [m.domains.web, m.domains.api].some(
-      (h) => h === 'destka.ru' || h.endsWith('.destka.ru'),
-    ) &&
-    (m.publicDomainApproved !== true || m.caddyConfig !== 'Caddyfile.destka')
-  )
-    throw Error('Separate DNS/origin approval required');
+  for (const [config, domain] of Object.entries(publicDomains)) {
+    if (
+      [m.domains.web, m.domains.api].some(
+        (host) => host === domain || host.endsWith(`.${domain}`),
+      ) &&
+      (m.publicDomainApproved !== true || m.caddyConfig !== config)
+    )
+      throw Error('Separate DNS/origin approval required');
+  }
   return m;
 }
 export function validateMetadataProof(
@@ -315,6 +323,8 @@ export function deploy(
     'deploy-on-vm.sh',
     'Caddyfile',
     'Caddyfile.destka',
+    'Caddyfile.subcube',
+    'Caddyfile.supcube',
     'postgres-bootstrap.sql',
     'postgres-preflight.sql',
     'postgres-normalize.sql',

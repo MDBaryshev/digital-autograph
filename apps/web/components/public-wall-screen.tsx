@@ -23,11 +23,13 @@ import { FirstUseGate } from './first-use-gate';
 import { ReadyAutographPicker } from './ready-autograph-picker';
 import { WallPlacementHistory } from './placement-history';
 import { WallSlot } from './wall-slot';
+import { TakeoverStart } from './takeover-start';
 import { WallInvite } from './wall-invite';
 import { WallCountdown } from './wall-countdown';
 import { Icon } from './ui-icon';
 import { CobaltSignature } from './cobalt-signature';
 import { ShareControls } from './share-controls';
+import { wallDesignPresentation } from '../lib/wall-design-presentation';
 import styles from '../app/walls/[id]/page.module.css';
 
 type AuthState = 'checking' | 'anonymous' | 'authenticated' | 'unavailable';
@@ -64,7 +66,31 @@ export function PublicWallScreen({
   const { t, locale } = useLocale();
 
   const [wall, setWall] = useState(initialWall);
-  const [now, setNow] = useState(() => Date.now());
+  const serverClock = useRef({
+    time: initialWall.serverNow
+      ? Date.parse(initialWall.serverNow)
+      : Date.now(),
+    receivedAt: 0,
+  });
+  const [now, setNow] = useState(serverClock.current.time);
+  const applyWall = useCallback((updated: PublicWall) => {
+    setWall((current) => {
+      if (
+        current.serverNow &&
+        updated.serverNow &&
+        Date.parse(updated.serverNow) < Date.parse(current.serverNow)
+      )
+        return current;
+      return updated;
+    });
+    if (updated.serverNow) {
+      const time = Date.parse(updated.serverNow);
+      if (time >= serverClock.current.time) {
+        serverClock.current = { time, receivedAt: performance.now() };
+        setNow(time);
+      }
+    }
+  }, []);
   const [auth, setAuth] = useState<AuthState>('checking');
   const [authRetry, setAuthRetry] = useState(0);
   const [readyRetry, setReadyRetry] = useState(0);
@@ -126,7 +152,16 @@ export function PublicWallScreen({
 
   useEffect(() => () => requestController.current?.abort(), []);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    serverClock.current.receivedAt = performance.now();
+    const timer = setInterval(
+      () =>
+        setNow(
+          serverClock.current.time +
+            performance.now() -
+            serverClock.current.receivedAt,
+        ),
+      1000,
+    );
     return () => clearInterval(timer);
   }, []);
   const confirmationRef = useRef<HTMLHeadingElement>(null);
@@ -144,8 +179,7 @@ export function PublicWallScreen({
     setHistoryVersion((version) => version + 1);
     try {
       const updated = await publicWallApi(apiOrigin).get(wall.id);
-      setWall(updated);
-      setNow(Date.now());
+      applyWall(updated);
       return true;
     } catch (error) {
       setRefreshError(true);
@@ -155,7 +189,34 @@ export function PublicWallScreen({
     } finally {
       setRefreshing(false);
     }
-  }, [apiOrigin, wall.id]);
+  }, [apiOrigin, wall.id, applyWall]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let loading = false;
+    const poll = async () => {
+      if (loading || document.visibilityState === 'hidden') return;
+      loading = true;
+      try {
+        const updated = await publicWallApi(apiOrigin).get(
+          wall.id,
+          controller.signal,
+        );
+        if (!controller.signal.aborted) applyWall(updated);
+      } catch {
+        // Keep the last server hold until a successful refresh confirms release.
+      } finally {
+        loading = false;
+      }
+    };
+    const timer = setInterval(() => void poll(), 5000);
+    document.addEventListener('visibilitychange', poll);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', poll);
+    };
+  }, [apiOrigin, wall.id, applyWall]);
 
   const claim = async () => {
     if (inFlight.current || !targetSlotId || !selectedId || claimUsed) return;
@@ -264,9 +325,18 @@ export function PublicWallScreen({
     document.getElementById(`slot-action-${id}`)?.focus();
   };
 
+  const wallStyle = wall.appearance?.style;
+  const designAction = showChoosePlace
+    ? '#slots-heading'
+    : canClaim &&
+        occupiedCount < wall.slotCount &&
+        auth === 'authenticated' &&
+        ready?.length === 0
+      ? studioPath
+      : null;
   return (
-    <main className={styles.page}>
-      {wall.appearance?.coverDataUrl && (
+    <main className={styles.page} {...wallDesignPresentation(wallStyle)}>
+      {!wallStyle && wall.appearance?.coverDataUrl && (
         <img
           className={styles.cover}
           src={wall.appearance.coverDataUrl}
@@ -275,9 +345,18 @@ export function PublicWallScreen({
       )}
       <header
         className={styles.header}
-        data-custom-cover={wall.appearance?.coverDataUrl ? '' : undefined}
+        data-custom-cover={
+          !wallStyle && wall.appearance?.coverDataUrl ? '' : undefined
+        }
       >
-        {!wall.appearance?.coverDataUrl && <CobaltSignature />}
+        {wallStyle && wall.appearance?.coverDataUrl && (
+          <img
+            className={styles.designCover}
+            src={wall.appearance.coverDataUrl}
+            alt=""
+          />
+        )}
+        {!wallStyle && !wall.appearance?.coverDataUrl && <CobaltSignature />}
         <div className={styles.wallIdentity}>
           {wall.appearance?.avatarDataUrl && (
             <img
@@ -286,11 +365,19 @@ export function PublicWallScreen({
               alt={t('Wall owner avatar')}
             />
           )}
+          {wallStyle?.event && (
+            <p className={styles.designEvent}>{wallStyle.event}</p>
+          )}
           <h1>
             {wall.appearance?.title ||
               t("{name}'s Wall", { name: wall.creator.displayName })}
           </h1>
           {wall.appearance?.description && <p>{wall.appearance.description}</p>}
+          {wallStyle && designAction && (
+            <a className={styles.designAction} href={designAction}>
+              {wallStyle.actionLabel || t('Find a place')}
+            </a>
+          )}
           <p className={styles.state}>
             {t('Wall status: ')}
             <strong>{t(wall.status)}</strong>
@@ -522,7 +609,7 @@ export function PublicWallScreen({
               />
             ))}
           </div>
-          {showChoosePlace && (
+          {showChoosePlace && !wallStyle && (
             <a className={styles.choose} href="#slots-heading">
               {t('Find a place')} <Icon name="down" size={18} />
             </a>
@@ -561,6 +648,30 @@ export function PublicWallScreen({
                   key={slot.id}
                   slot={slot}
                   apiOrigin={apiOrigin}
+                  design={wallStyle}
+                  now={now}
+                  paidAction={
+                    slot.occupied &&
+                    frontendCapabilities.paidTakeover &&
+                    auth === 'authenticated' &&
+                    selected &&
+                    potentiallyClaimable(wall, now) ? (
+                      <TakeoverStart
+                        key={`${apiOrigin}:${wall.id}:${slot.id}`}
+                        apiOrigin={apiOrigin}
+                        wallId={wall.id}
+                        slotId={slot.id}
+                        autographId={selected.id}
+                        reserved={Boolean(slot.reservationExpiresAt)}
+                        protectedUntil={Boolean(
+                          slot.takeoverAvailableAt &&
+                          Date.parse(slot.takeoverAvailableAt) > now,
+                        )}
+                        now={now}
+                        onReserved={() => void refreshWall()}
+                      />
+                    ) : undefined
+                  }
                   actionLabel={actionLabel}
                   selected={Boolean(target?.id === slot.id && !slot.occupied)}
                   arrived={
