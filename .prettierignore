@@ -15,6 +15,9 @@ CONTRIBUTING.md
 docs/legal/public/*.md
 docs/legal/internal/*.md
 
+# Preserve the exact bytes recorded in the payment-window draft manifest.
+docs/legal/drafts/payment-window-20261105/*.md
+
 # Immutable source transfers and generated canonical policy bytes.
 docs/legal/sources/
 docs/legal/security/*.md
