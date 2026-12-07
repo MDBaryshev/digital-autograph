@@ -108,3 +108,37 @@ it('rejects ambiguous/missing types, internal paths, byte tampering and ready pl
     ),
   ).toThrow('Invalid legal document registry');
 });
+
+it('preserves historical editions while preparing exact 5-minute / 45-minute drafts', async () => {
+  const { readFileSync } = await import('node:fs');
+  const folder = 'docs/legal/drafts/payment-window-20261105';
+  const records = JSON.parse(
+    readFileSync(`${folder}/manifest.json`, 'utf8'),
+  ) as Array<{
+    type: string;
+    sourceFile: string;
+    sourceHash: string;
+    file: string;
+    version: string;
+    hash: string;
+  }>;
+  const docs = loadLegalDocuments();
+  expect(records).toHaveLength(4);
+  for (const record of records) {
+    const prior = readFileSync(`docs/legal/public/${record.sourceFile}`);
+    expect(createHash('sha256').update(prior).digest('hex')).toBe(
+      record.sourceHash,
+    );
+    const draft = readFileSync(`${folder}/${record.file}`);
+    expect(createHash('sha256').update(draft).digest('hex')).toBe(record.hash);
+    expect(
+      docs.some((d) => d.type === record.type && d.version === record.version),
+    ).toBe(false);
+    const content = draft.toString('utf8');
+    expect(content).not.toContain('[[');
+    if (record.type !== 'community_guidelines') {
+      expect(content).toContain('2700');
+      expect(content).toContain('300');
+    }
+  }
+});

@@ -1,9 +1,10 @@
 # EGO-75 / EGO-110 — publication blockers and follow-ups
 
 This foundation imports verified sources; it does not publish them or complete
-EGO-110. All 14 legal registry entries (seven retained old drafts plus seven
-current Destka sources) remain ready=false. The separate security policy is not
-served. No payment mode, production credential, deploy or domain configuration
+EGO-110. All 14 legal registry entries, comprising seven retained drafts and seven
+current Destka sources, remain unready. The four EGO-185 payment-window drafts
+are kept outside the publication registry. The separate security policy remains
+unpublished. No payment mode, production credential, deploy or domain configuration
 is activated.
 
 ## Document publication gates
