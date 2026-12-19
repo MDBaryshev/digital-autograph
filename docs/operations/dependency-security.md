@@ -1,5 +1,15 @@
 # Dependency security checks
 
+## Supcube launch preparation
+
+The lockfile updates the Vitest dependency on Vite from 7.3.7 to 7.3.8 for
+[GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7).
+The published advisory identifies 7.3.8 as the patched 7.x version. This is a
+compatible transitive update, with no audit ignore or release-age exception.
+The package manager also removes orphaned entries from the old lockfile.
+The audit gate still includes development dependencies. Lower-severity findings
+remain subject to triage; passing the High/Critical gate does not clear them.
+
 Run `pnpm security:audit` from the workspace root after a frozen-lockfile install.
 The same command runs in the main CI checks job before tests and builds. It uses
 `pnpm audit --audit-level high` with the project's pnpm 11.19.0 and audits the

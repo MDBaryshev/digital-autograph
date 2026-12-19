@@ -8,6 +8,7 @@ import { isPublicWall } from '@digital-autograph/domain';
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from './locale-provider';
 import { AccountSession } from './account-session';
+import { AccountDeletion } from './account-deletion';
 import { ThemeSwitcher } from './theme-switcher';
 import { LanguageSwitcher } from './language-switcher';
 import {
@@ -48,6 +49,7 @@ export function AccountWorkspace({
   wallId?: string;
 }) {
   const { t, locale } = useLocale();
+  const [deleted, setDeleted] = useState(false);
   const [data, setData] = useState<Workspace | null>(null);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
@@ -156,6 +158,18 @@ export function AccountWorkspace({
   const studioPath = wallId
     ? `/autograph/create?wall=${encodeURIComponent(wallId)}`
     : '/autograph/create';
+  if (deleted)
+    return (
+      <section className={styles.card}>
+        <h2>{t('Account deletion started')}</h2>
+        <p role="status">
+          {t(
+            'You have been signed out. Your account cannot be restored. Personal data and files are queued for erasure.',
+          )}
+        </p>
+        <a href="/">{t('Home')}</a>
+      </section>
+    );
   if (error === 'SIGN_IN')
     return (
       <div className={styles.workspace}>
@@ -534,6 +548,17 @@ export function AccountWorkspace({
             canEdit={data.canEditProfile}
           />
           {preferences}
+          <AccountDeletion
+            apiOrigin={apiOrigin}
+            onDeleted={() => {
+              reading.current?.abort();
+              mutation.current?.abort();
+              setData(null);
+              setPreview(null);
+              setDeleted(true);
+              window.dispatchEvent(new Event('destka-workspace-updated'));
+            }}
+          />
           <section className={styles.card}>
             <h2>{t('Session')}</h2>
             <AccountSession

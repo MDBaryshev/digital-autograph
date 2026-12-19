@@ -8,6 +8,8 @@ import { registerWallDesignRoutes } from './walls/design-http';
 import { registerCommunityCubeRoutes } from './community-cube';
 import { registerAiAutographs } from './ai-autographs';
 import { registerAccountWorkspace } from './account-workspace';
+import { registerAccountDeletion } from './account-deletion';
+import { createPgAccountDeletionRepository } from '@digital-autograph/db';
 import { registerAdminLookup } from './admin-lookup';
 import { loadApiStartupConfig } from './startup-config';
 import type { LegalHttp } from './legal-http';
@@ -281,6 +283,15 @@ export async function startApi(
     app,
     createPgAccountWorkspaceRepository(database.pool),
     config.CREATOR_PROFILE_PUBLICATION_APPROVED,
+  );
+  registerAccountDeletion(
+    app,
+    createPgAccountDeletionRepository(database.pool),
+    {
+      appEnvironment: config.APP_ENV,
+      sessionTtlSeconds: config.SESSION_TTL_SECONDS,
+      trustedWebOrigins: config.TRUSTED_WEB_ORIGINS,
+    },
   );
   registerAdminLookup(app, createPgAdminLookupRepository(database.pool));
   registerAppearance(

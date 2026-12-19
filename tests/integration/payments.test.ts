@@ -19,6 +19,7 @@ import {
   createPgTakeoverReservationRepository,
   createPgSessionRepository,
   createPgNotificationRepository,
+  createPgAccountDeletionRepository,
 } from '../../packages/db/src/index';
 import { loadLegalDocuments } from '../../packages/config/src/index';
 import { NotificationService } from '../../packages/notifications/src/index';
@@ -2387,5 +2388,48 @@ it.each(['missing', 'foreign_user', 'wrong_hash'])(
         (await database.pool.query(`SELECT 1 FROM ${table}`)).rowCount,
       ).toBe(0);
     expect(creates).toBe(0);
+  },
+);
+
+it.each(['buyer', 'owner'] as const)(
+  'account deletion of the %s before verified success preserves payment facts for compensation',
+  async (subject) => {
+    const f = await started();
+    await createPgAccountDeletionRepository(database.pool).request(
+      f[subject].id,
+    );
+    succeed(f.providerId);
+    await Promise.allSettled(
+      Array.from({ length: 4 }, () =>
+        service().webhook(f.providerId, 'payment.succeeded'),
+      ),
+    );
+    await service().progress(f.orderId);
+    expect(await counts(f.orderId)).toMatchObject({
+      status: 'paid_but_not_fulfilled',
+      takeovers: 0,
+      earnings: 0,
+      active: 1,
+    });
+    expect((await repo.find(f.orderId))?.providerPaymentId).toBe(f.providerId);
+  },
+);
+
+it.each(['buyer', 'owner'] as const)(
+  'account deletion of the %s racing payment recovery remains atomic and idempotent',
+  async (subject) => {
+    const f = await started();
+    succeed(f.providerId);
+    await Promise.all([
+      createPgAccountDeletionRepository(database.pool).request(f[subject].id),
+      service().webhook(f.providerId, 'payment.succeeded'),
+    ]);
+    await service().webhook(f.providerId, 'payment.succeeded');
+    const c = await counts(f.orderId);
+    expect(['fulfilled', 'paid_but_not_fulfilled']).toContain(c.status);
+    expect(c.takeovers).toBe(c.status === 'fulfilled' ? 1 : 0);
+    expect(c.earnings).toBe(c.takeovers);
+    expect(c.active).toBe(1);
+    expect((await repo.find(f.orderId))?.providerPaymentId).toBe(f.providerId);
   },
 );

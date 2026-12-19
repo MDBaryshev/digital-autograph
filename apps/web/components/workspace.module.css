@@ -277,3 +277,14 @@
   display: grid;
   gap: 1rem;
 }
+.form label.deletionConfirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.form label.deletionConfirmation input {
+  flex: 0 0 auto;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.2rem;
+}

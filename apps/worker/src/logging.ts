@@ -1,6 +1,7 @@
 import { safeErrorDetails } from '@digital-autograph/observability';
 
 const definitions = {
+  ACCOUNT_ERASURE_FAILED: [50, 'Account erasure cycle failed'],
   WORKER_POLL_FAILED: [50, 'Worker polling cycle failed'],
   NOTIFICATION_POLL_FAILED: [50, 'Notification polling cycle failed'],
   OAUTH_ATTEMPT_CLEANUP_FAILED: [50, 'OAuth attempt cleanup failed'],

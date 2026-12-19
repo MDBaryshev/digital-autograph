@@ -31,8 +31,9 @@ export function createPgAutographProcessingRepository(pool: Pool) {
           const selected = await client.query<JobRow>(
             `SELECT id, autograph_id, original_asset_id, attempts
            FROM autograph_processing_jobs
-           WHERE (status = 'queued' AND available_at <= now())
-              OR (status = 'processing' AND claimed_at < now() - $1::integer * interval '1 second')
+           WHERE ((status = 'queued' AND available_at <= now())
+              OR (status = 'processing' AND claimed_at < now() - $1::integer * interval '1 second'))
+           AND EXISTS (SELECT 1 FROM autographs a JOIN users u ON u.id=a.user_id AND u.status='active' WHERE a.id=autograph_id)
            ORDER BY available_at, created_at
            LIMIT 1 FOR UPDATE SKIP LOCKED`,
             [leaseSeconds],

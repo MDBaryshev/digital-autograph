@@ -78,7 +78,7 @@ export function createPgAiAutographRepository(pool: Pool) {
       failed = false,
     ) {
       const r = await pool.query(
-        "UPDATE ai_autograph_requests SET state=$3,result=$4,finished_at=now() WHERE user_id=$1 AND operation=$2 AND state='pending'",
+        "UPDATE ai_autograph_requests SET state=$3,result=$4,finished_at=now() WHERE user_id=$1 AND operation=$2 AND state='pending' AND EXISTS(SELECT 1 FROM users WHERE id=$1 AND status='active')",
         [
           userId,
           operation,
@@ -91,7 +91,7 @@ export function createPgAiAutographRepository(pool: Pool) {
     async candidates() {
       return (
         await pool.query(
-          `SELECT a.id, u.cleaned_asset_id FROM autographs a JOIN autograph_user_approvals u ON u.autograph_id=a.id WHERE a.status='awaiting_moderation' AND NOT EXISTS (SELECT 1 FROM ai_autograph_requests r WHERE r.operation='moderation:' || u.cleaned_asset_id::text) ORDER BY u.approved_at,a.id LIMIT 1`,
+          `SELECT a.id, u.cleaned_asset_id FROM autographs a JOIN autograph_user_approvals u ON u.autograph_id=a.id WHERE a.status='awaiting_moderation' AND EXISTS(SELECT 1 FROM users owner WHERE owner.id=a.user_id AND owner.status='active') AND NOT EXISTS (SELECT 1 FROM ai_autograph_requests r WHERE r.operation='moderation:' || u.cleaned_asset_id::text) ORDER BY u.approved_at,a.id LIMIT 1`,
         )
       ).rows as { id: string; cleaned_asset_id: string }[];
     },

@@ -5,6 +5,7 @@
     "vitest*.ts",
     "scripts/backup-files.mts",
     "scripts/verify-manual-backup.mts",
-    "scripts/product-analytics-report.mts"
+    "scripts/product-analytics-report.mts",
+    "scripts/privacy-receipts.mts"
   ]
 }

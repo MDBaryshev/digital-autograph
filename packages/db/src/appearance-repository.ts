@@ -74,7 +74,7 @@ export function createPgAppearanceRepository(pool: Pool) {
       // Private candidate only: login never replaces a published/custom avatar.
       await pool.query(
         `INSERT INTO account_appearance(user_id,provider_avatar_data_url)
-        SELECT id,$2 FROM users WHERE id=$1 AND status='active'
+        SELECT id,$2 FROM users WHERE id=$1 AND status='active' FOR SHARE
         ON CONFLICT(user_id) DO UPDATE SET provider_avatar_data_url=excluded.provider_avatar_data_url,updated_at=clock_timestamp()`,
         [userId, dataUrl],
       );

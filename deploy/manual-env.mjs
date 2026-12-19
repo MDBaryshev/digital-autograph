@@ -20,7 +20,7 @@ export function renderEnvironment(app, old, m) {
       .filter(
         (line) =>
           line &&
-          !/^(DATABASE_URL|DISABLE_NEW_PAYMENTS|PG[A-Z_]+|POSTGRES_[A-Z_]+|YC_[A-Z_]+|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|WEB_ORIGIN|TRUSTED_WEB_ORIGINS|GOOGLE_[A-Z_]+|TELEGRAM_REDIRECT_URI|API_PUBLIC_ORIGIN|PAYMENT_[A-Z0-9_]+|YOOKASSA_[A-Z0-9_]+)=/.test(
+          !/^(DATABASE_URL|DISABLE_NEW_PAYMENTS|DISABLE_FREE_CLAIMS|AI_[A-Z_]+|OPENROUTER_[A-Z_]+|PG[A-Z_]+|POSTGRES_[A-Z_]+|YC_[A-Z_]+|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|WEB_ORIGIN|TRUSTED_WEB_ORIGINS|GOOGLE_[A-Z_]+|TELEGRAM_REDIRECT_URI|API_PUBLIC_ORIGIN|PAYMENT_[A-Z0-9_]+|YOOKASSA_[A-Z0-9_]+)=/.test(
             line,
           ),
       );
@@ -34,8 +34,11 @@ export function renderEnvironment(app, old, m) {
     );
   if (app === 'api') {
     lines.push("DISABLE_NEW_PAYMENTS='true'");
-    if (!lines.some((line) => line.startsWith('DISABLE_FREE_CLAIMS=')))
-      lines.push("DISABLE_FREE_CLAIMS='false'");
+    lines.push(
+      "DISABLE_FREE_CLAIMS='true'",
+      "AI_AUTOGRAPH_GENERATION_ENABLED='false'",
+      "AI_AUTOGRAPH_MODERATION_ENABLED='false'",
+    );
   }
   const role = app === 'migration' ? 'migrator' : app;
   const password = randomBytes(32).toString('hex');
