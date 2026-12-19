@@ -27,6 +27,7 @@ export type WorkerOperations = {
   cleanupGraceSeconds: number;
   notifications?: () => Promise<void>;
   cleanupOAuthAttempts?: () => Promise<number>;
+  cleanupAccounts?: () => Promise<void>;
 };
 
 export const oauthAttemptCleanupIntervalMs = 60_000;
@@ -165,6 +166,17 @@ export async function runWorker(
             console.error(
               JSON.stringify(
                 workerFailureRecord('NOTIFICATION_POLL_FAILED', error),
+              ),
+            );
+          }
+        }
+        if (!stopping && operations.cleanupAccounts) {
+          try {
+            await operations.cleanupAccounts();
+          } catch (error) {
+            console.error(
+              JSON.stringify(
+                workerFailureRecord('ACCOUNT_ERASURE_FAILED', error),
               ),
             );
           }

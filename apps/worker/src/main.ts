@@ -4,6 +4,7 @@ import {
   createDatabase,
   createPgAutographProcessingRepository,
   createPgOAuthAttemptCleanup,
+  createPgAccountDeletionRepository,
 } from '@digital-autograph/db';
 import { createPrivateS3Storage } from '@digital-autograph/integrations/private-s3';
 import { restrictWorkerImageLoaders } from './image-processing';
@@ -18,6 +19,7 @@ async function main(): Promise<void> {
   const telegramConfig = loadNotificationTelegramWorkerConfig();
   const database = createDatabase(config.DATABASE_URL);
   const notificationRepository = createPgNotificationRepository(database.pool);
+  const deletions = createPgAccountDeletionRepository(database.pool);
   const sender = telegramConfig
     ? createTelegramNotificationSender(
         telegramConfig.NOTIFICATION_TELEGRAM_BOT_TOKEN,
@@ -51,6 +53,10 @@ async function main(): Promise<void> {
         pollIntervalMs: config.WORKER_POLL_INTERVAL_MS,
         cleanupGraceSeconds: config.UPLOAD_CLEANUP_GRACE_SECONDS,
         cleanupOAuthAttempts: createPgOAuthAttemptCleanup(database.pool),
+        cleanupAccounts: async () => {
+          await deletions.scrubOne();
+          await deletions.eraseOne((key) => storage.deleteObject(key));
+        },
         notifications: () =>
           notificationCycle(
             notificationRepository,

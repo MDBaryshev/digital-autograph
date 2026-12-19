@@ -59,8 +59,9 @@ async function ownedAutograph(
   lock = false,
 ): Promise<AutographRow> {
   const found = await db.query<AutographRow>(
-    `SELECT id, user_id, source, status, created_at, updated_at
-     FROM autographs WHERE id = $1::uuid ${lock ? 'FOR UPDATE' : ''}`,
+    `SELECT a.id, a.user_id, a.source, a.status, a.created_at, a.updated_at
+     FROM autographs a JOIN users u ON u.id=a.user_id AND u.status='active'
+     WHERE a.id = $1::uuid ${lock ? 'FOR UPDATE OF a FOR SHARE OF u' : ''}`,
     [autographId],
   );
   const row = found.rows[0];
@@ -172,6 +173,11 @@ export function createPgAutographRepository(pool: Pool): AutographRepository {
     async create(userId, source) {
       return withTransaction(pool, async (client) => {
         await quotaGate(client);
+        const active = await client.query(
+          "SELECT id FROM users WHERE id=$1 AND status='active' FOR SHARE",
+          [userId],
+        );
+        if (!active.rowCount) throw new AutographError('FORBIDDEN');
         const counts = await client.query<{
           owned: string;
           recent: string;

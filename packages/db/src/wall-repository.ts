@@ -91,12 +91,17 @@ async function ownerForCreator(
   actorUserId: string,
 ): Promise<void> {
   const found = await client.query<{ owner_user_id: string | null }>(
-    'SELECT owner_user_id FROM creators WHERE id = $1::uuid FOR SHARE',
+    'SELECT owner_user_id FROM creators WHERE id=$1::uuid FOR SHARE',
     [creatorId],
   );
   const creator = found.rows[0];
   if (!creator) throw new WallError('CREATOR_NOT_FOUND');
   if (creator.owner_user_id !== actorUserId) throw new WallError('FORBIDDEN');
+  const active = await client.query(
+    "SELECT id FROM users WHERE id=$1 AND status='active' FOR SHARE",
+    [actorUserId],
+  );
+  if (!active.rowCount) throw new WallError('FORBIDDEN');
 }
 
 async function lockedSnapshot(
@@ -147,7 +152,7 @@ export function createPgWallRepository(pool: Pool): WallRepository {
       }>(
         `SELECT c.id, cp.slug, cp.display_name
          FROM creator_profiles cp JOIN creators c ON c.id = cp.creator_id
-         WHERE cp.slug = $1`,
+         WHERE cp.slug = $1 AND NOT EXISTS(SELECT 1 FROM users owner WHERE owner.id=c.owner_user_id AND owner.status<>'active')`,
         [slug],
       );
       const row = profile.rows[0];
@@ -219,6 +224,7 @@ export function createPgWallRepository(pool: Pool): WallRepository {
            AND ca.role = 'cleaned' AND ca.status = 'uploaded'
          LEFT JOIN autograph_moderation_decisions md ON md.autograph_id = a.id
          WHERE w.id = $1::uuid
+           AND NOT EXISTS(SELECT 1 FROM users owner WHERE owner.id=c.owner_user_id AND owner.status<>'active')
            AND w.status IN ('scheduled', 'live', 'paused', 'ended')
          ORDER BY s.position`,
         [wallId],
@@ -270,6 +276,10 @@ export function createPgWallRepository(pool: Pool): WallRepository {
       if (input.slotCount !== wallSlotCount)
         throw new WallError('INVALID_WALL_CONFIGURATION');
       return withTransaction(pool, async (client) => {
+        await client.query(
+          'SELECT pg_advisory_xact_lock(hashtextextended($1,0))',
+          [`account-lifecycle:${actorUserId}`],
+        );
         await ownerForCreator(client, creatorId, actorUserId);
         const created = await client.query<WallRow>(
           `INSERT INTO walls (creator_id, status, slot_count, start_at, end_at, pricing_config_id)
@@ -291,6 +301,10 @@ export function createPgWallRepository(pool: Pool): WallRepository {
       decide: (current: WallSnapshot) => WallMutation,
     ) {
       return withTransaction(pool, async (client) => {
+        await client.query(
+          'SELECT pg_advisory_xact_lock(hashtextextended($1,0))',
+          [`account-lifecycle:${actorUserId}`],
+        );
         const found = await client.query<WallRow>(
           `SELECT w.id, w.creator_id, w.status, w.slot_count, w.start_at,
                   w.end_at, c.owner_user_id
@@ -304,6 +318,11 @@ export function createPgWallRepository(pool: Pool): WallRepository {
         if (row.owner_user_id !== actorUserId) {
           throw new WallError('FORBIDDEN');
         }
+        const active = await client.query(
+          "SELECT id FROM users WHERE id=$1 AND status='active' FOR SHARE",
+          [actorUserId],
+        );
+        if (!active.rowCount) throw new WallError('FORBIDDEN');
         const current = await lockedSnapshot(client, row);
         const mutation = decide(current);
         const slotCount = mutation.slotCount ?? current.slotCount;

@@ -92,6 +92,24 @@ it('refuses mutable artifacts, missing receipts and public domain changes withou
     caddyConfig: 'Caddyfile',
   };
   expect(() => validateManifest(m)).not.toThrow();
+  expect(() =>
+    validateManifest({
+      ...m,
+      migrations: Array.from({ length: 31 }, (_, i) => ({
+        created_at: i,
+        hash: 'a'.repeat(64),
+      })),
+    }),
+  ).not.toThrow();
+  expect(() =>
+    validateManifest({
+      ...m,
+      migrations: Array.from({ length: 32 }, (_, i) => ({
+        created_at: i,
+        hash: 'a'.repeat(64),
+      })),
+    }),
+  ).toThrow();
   for (const domain of ['subcube.ru', 'supcube.ru', 'destka.ru']) {
     const approved = {
       ...structuredClone(m),

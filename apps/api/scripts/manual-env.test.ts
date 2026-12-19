@@ -64,3 +64,18 @@ it('clears the complete previously valid sandbox configuration; exact startup lo
   );
   expect(generated.includes(original.YOOKASSA_SECRET_KEY)).toBe(false);
 });
+
+it('prepares launch with AI and all new placements disabled even when the previous environment enabled them', () => {
+  const source =
+    "AI_AUTOGRAPH_GENERATION_ENABLED='true'\nAI_AUTOGRAPH_MODERATION_ENABLED='true'\nOPENROUTER_API_KEY='synthetic-private-old-key'\nDISABLE_FREE_CLAIMS='false'\n";
+  const generated = renderEnvironment('api', source, {
+    database: 'autograph_test',
+    domains: { web: 'new.invalid', api: 'api.new.invalid' },
+  });
+  expect(generated).toContain("AI_AUTOGRAPH_GENERATION_ENABLED='false'");
+  expect(generated).toContain("AI_AUTOGRAPH_MODERATION_ENABLED='false'");
+  expect(generated).toContain("DISABLE_FREE_CLAIMS='true'");
+  expect(generated).toContain("DISABLE_NEW_PAYMENTS='true'");
+  expect(generated).not.toContain('OPENROUTER_API_KEY');
+  expect(generated).not.toContain('synthetic-private-old-key');
+});

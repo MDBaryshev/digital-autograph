@@ -310,7 +310,7 @@ describe('Creator and Wall Domain with PostgreSQL', () => {
     const restricted = createDatabase(target.href);
     try {
       await database.pool.query(
-        `GRANT USAGE ON SCHEMA public TO ${role}; GRANT SELECT ON creators,walls,slots,placements,platform_pricing_default,pricing_config_versions TO ${role}; GRANT INSERT ON walls,slots TO ${role}; GRANT UPDATE(updated_at) ON creators TO ${role}; GRANT UPDATE(position) ON slots TO ${role}`,
+        `GRANT USAGE ON SCHEMA public TO ${role}; GRANT SELECT ON users,creators,walls,slots,placements,platform_pricing_default,pricing_config_versions TO ${role}; GRANT INSERT ON walls,slots TO ${role}; GRANT UPDATE(updated_at) ON users,creators TO ${role}; GRANT UPDATE(position) ON slots TO ${role}`,
       );
       const service = new WallService(createPgWallRepository(restricted.pool));
       const created = await service.createWall(owner.id, creator.id, {

@@ -1,5 +1,17 @@
 // Interface translations only. Published legal document bodies remain unchanged.
 export const messages: Record<string, string> = {
+  'Delete account': 'Удаление аккаунта',
+  'Your sign-in and public pages will be disabled immediately. Personal data and image files will then be erased. Financial and legal records required for lawful retention are kept separately.':
+    'Вход и публичные страницы будут отключены сразу. Затем будут удалены личные данные и файлы изображений. Финансовые и юридические записи, для которых есть законное основание хранения, сохраняются отдельно.',
+  'I understand that account deletion cannot be undone.':
+    'Я понимаю, что удаление аккаунта нельзя отменить.',
+  'Deletion could not be confirmed. It may already have started if the connection was interrupted. Retry or contact support if sign-in is no longer available.':
+    'Не удалось подтвердить удаление. Если связь прервалась, оно уже могло начаться. Повтори попытку или обратись в поддержку, если вход больше недоступен.',
+  'Deleting account…': 'Удаляем аккаунт…',
+  'Delete my account': 'Удалить мой аккаунт',
+  'Account deletion started': 'Удаление аккаунта началось',
+  'You have been signed out. Your account cannot be restored. Personal data and files are queued for erasure.':
+    'Выполнен выход. Аккаунт нельзя восстановить. Личные данные и файлы поставлены в очередь на удаление.',
   Administration: 'Администрирование',
   Status: 'Статус',
   'Record lookup': 'Поиск записей',

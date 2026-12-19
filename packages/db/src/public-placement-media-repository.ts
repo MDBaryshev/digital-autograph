@@ -31,6 +31,7 @@ export function createPgPublicPlacementMediaRepository(
            JOIN walls w ON w.id = s.wall_id
            JOIN users u ON u.id = p.user_id AND u.status = 'active'
            WHERE p.id = $1::uuid AND p.ended_at IS NULL
+             AND NOT EXISTS(SELECT 1 FROM users owner WHERE owner.id=w.owner_user_id AND owner.status<>'active')
              AND w.status IN ('scheduled', 'live', 'paused', 'ended')
            FOR SHARE OF p, w`,
           [placementId],

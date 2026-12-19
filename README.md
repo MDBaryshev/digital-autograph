@@ -1,10 +1,10 @@
-# Destka
+# Supcube
 
 Modular monolith with a Next.js web shell, Fastify API, Node.js worker, PostgreSQL, and local MinIO. The backend provides Creator/Wall, private Autograph uploads and processing, moderated Free Claim, placement history, and tested payment/takeover orchestration. Paid takeover and Creator Dashboard remain disabled in the frontend; real payment activation, legal publication, provider acceptance and launch operations remain separate gates.
 
 ## Interface
 
-Destka offers Russian (default) and English interfaces, with light, dark and system themes. Language and theme selections persist; switching language preserves an unfinished autograph. Published legal documents remain in their original Russian. See the [interface design notes](docs/design/interface-refresh.md) and [verification record](docs/design/verification.md) for implementation scope and visual previews.
+Supcube offers Russian (default) and English interfaces, with light, dark and system themes. Language and theme selections persist; switching language preserves an unfinished autograph. Published legal documents remain in their original Russian. See the [interface design notes](docs/design/interface-refresh.md) and [verification record](docs/design/verification.md) for implementation scope and visual previews.
 
 ## Prerequisites
 
@@ -32,9 +32,25 @@ The sample `.env` values are local-only. Provide real secrets through the deploy
 
 Auth Core requires `SESSION_TTL_SECONDS` and `TRUSTED_WEB_ORIGINS` in the API environment. The latter is a comma-separated list of exact web origins allowed to send credentialed requests. See [authentication.md](docs/architecture/authentication.md) for session and cookie behavior.
 
-Google sign-in additionally requires server-only `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, and `WEB_ORIGIN`. Create a Google OAuth **Web application** client and register `http://127.0.0.1:4000/auth/google/callback` as an exact authorized redirect URI for the sample local configuration. Replace the `.env` placeholders with that client's credentials; do not commit them. Keep the API start URL and callback on the same host so the short-lived browser-binding cookie reaches the callback. Open `http://127.0.0.1:4000/auth/google/start` to begin login, optionally with a local `returnTo` path. Staging and production require HTTPS callback and web origins. The web shell currently provides only a small failure page; the main product sign-in UI will follow later.
+Public sign-in is implemented through Yandex ID and verified email/password. Both
+are disabled by default and require approved legal documents and provider setup.
+Google is not a public sign-in method. Telegram is an optional connection after
+sign-in; the notification bot is a separate integration. See
+[provider setup](docs/operations/auth-provider-setup.md),
+[email authentication](docs/architecture/email-authentication.md) and
+[Supcube launch preparation](docs/operations/subcube-launch.md).
 
-Telegram sign-in requires server-only `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`, and `TELEGRAM_REDIRECT_URI`. In @BotFather, create or select the application bot, open **Login Widget / Login**, add the website origin and the exact OIDC redirect URI to **Allowed URLs**, and obtain the Client ID and Client Secret shown there. For the sample local configuration, register `http://127.0.0.1:4000/auth/telegram/callback` exactly. The Client Secret is an OIDC credential, distinct from the bot's Bot API token. Replace the placeholders in your ignored `.env` or deployment secrets; do not commit credentials. Open `http://127.0.0.1:4000/auth/telegram/start` to begin login, optionally with a local `returnTo` path. Keep the start URL and callback on the same API host for the temporary cookies. Staging and production callbacks require HTTPS. The web shell currently has no login button.
+Settings includes explicit account deletion. The API revokes sessions and
+publication, then the worker scrubs account data and erases private files through
+a durable retry queue. Financial and legal evidence is preserved separately.
+Before real users, accept the retention policy and external deletion-registry
+replay procedure in the [erasure runbook](docs/operations/account-erasure.md).
+
+AI generation and AI moderation remain off by default; human moderation remains
+available. Prepared manual-release environments explicitly disable both AI
+features and new paid/free placements pending separate launch acceptance. The
+[legal decision checklist](docs/legal/internal/supcube-launch-decisions.md) records
+the operator facts still required. No real legal document is approved by this code.
 
 ## Checks
 

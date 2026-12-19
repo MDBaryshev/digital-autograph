@@ -41,7 +41,8 @@
     "test:portable": "vitest run --config vitest.portable.config.ts",
     "test:posix": "vitest run --config vitest.posix.config.ts",
     "test:legal-pages": "node scripts/smoke-legal-pages.mjs",
-    "security:secrets": "node scripts/scan-secrets.mjs"
+    "security:secrets": "node scripts/scan-secrets.mjs",
+    "privacy:receipts": "tsx scripts/privacy-receipts.mts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

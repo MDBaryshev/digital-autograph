@@ -50,6 +50,7 @@ export function createPgPlacementHistoryRepository(
          LEFT JOIN placements p ON p.slot_id = s.id
          WHERE w.id = $1::uuid
            AND w.status IN ('scheduled', 'live', 'paused', 'ended')
+           AND NOT EXISTS(SELECT 1 FROM users owner WHERE owner.id=w.owner_user_id AND owner.status<>'active')
          ORDER BY p.started_at DESC NULLS LAST, p.id DESC NULLS LAST
          LIMIT $2::integer`,
         [wallId, historyLimit],
@@ -62,15 +63,15 @@ export function createPgPlacementHistoryRepository(
 
     async listUserHistory(userId) {
       const result = await pool.query<PlacementHistoryDbRow>(
-        `SELECT w.id AS wall_id, cp.slug AS wall_slug,
-                cp.display_name AS wall_display_name,
+        `SELECT w.id AS wall_id, coalesce(cp.slug,'deleted-account') AS wall_slug,
+                coalesce(cp.display_name,'Deleted account') AS wall_display_name,
                 w.status IN ('scheduled', 'live', 'paused', 'ended') AS wall_is_public,
                 s.position AS slot_position,
                 p.source, p.started_at, p.ended_at, p.end_reason
          FROM placements p
          JOIN slots s ON s.id = p.slot_id
          JOIN walls w ON w.id = s.wall_id
-         JOIN creator_profiles cp ON cp.creator_id = w.creator_id
+         LEFT JOIN creator_profiles cp ON cp.creator_id = w.creator_id
          WHERE p.user_id = $1::uuid
          ORDER BY p.started_at DESC, p.id DESC
          LIMIT $2::integer`,

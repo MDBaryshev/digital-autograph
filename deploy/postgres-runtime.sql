@@ -38,6 +38,9 @@ GRANT UPDATE(slug,display_name,updated_at) ON creator_profiles TO da_api;
 GRANT INSERT(user_id) ON notification_preferences TO da_api;
 GRANT UPDATE ON walls,autographs,autograph_assets,takeover_reservations,payment_orders,payments,notification_preferences TO da_api;
 GRANT UPDATE(updated_at) ON users,creators TO da_api;
+GRANT EXECUTE ON FUNCTION disable_account_for_deletion(uuid) TO da_api;
+GRANT SELECT,INSERT ON account_deletions TO da_api;
+GRANT UPDATE(user_id) ON account_deletions TO da_api;
 GRANT UPDATE(revoked_at) ON sessions,share_links TO da_api;
 GRANT UPDATE(consumed_at) ON oauth_login_attempts TO da_api;
 -- Telegram is a private optional connection; it is never a session credential.
@@ -70,9 +73,26 @@ GRANT UPDATE(processed_at) ON notification_events TO da_worker;
 GRANT UPDATE(web) ON notification_preferences TO da_worker;
 GRANT UPDATE(consumed_at) ON oauth_login_attempts TO da_worker;
 GRANT DELETE ON autograph_assets,autograph_storage_leases,oauth_login_attempts TO da_worker;
-GRANT SELECT(id,expires_at) ON email_auth_challenges TO da_worker;
+GRANT SELECT(id,expires_at,email,user_id) ON email_auth_challenges TO da_worker;
 GRANT SELECT(key_hash,expires_at) ON auth_rate_limits TO da_worker;
 GRANT DELETE ON email_auth_challenges,auth_rate_limits TO da_worker;
+GRANT SELECT ON account_deletions,account_deletion_objects TO da_worker;
+GRANT SELECT(user_id,email) ON email_credentials TO da_worker;
+GRANT SELECT(user_id) ON sessions,social_identities,user_roles,account_appearance,share_links TO da_worker;
+GRANT SELECT(wall_id) ON wall_designs TO da_worker;
+GRANT SELECT(author_user_id,created_by) ON wall_design_templates TO da_worker;
+GRANT SELECT(creator_id) ON creator_profiles TO da_worker;
+GRANT SELECT(id,owner_user_id) ON creators TO da_worker;
+GRANT INSERT ON account_deletion_objects TO da_worker;
+GRANT UPDATE(next_check_at,erased_at) ON account_deletion_objects TO da_worker;
+GRANT UPDATE(scrubbed_at) ON account_deletions TO da_worker;
+GRANT EXECUTE ON FUNCTION anonymize_account_for_deletion(uuid) TO da_worker;
+GRANT UPDATE(public_alias) ON share_links TO da_worker;
+GRANT UPDATE(detail) ON notification_events TO da_worker;
+GRANT SELECT(user_id,kind,finished_at) ON ai_autograph_requests TO da_worker;
+GRANT UPDATE(state,result,finished_at) ON ai_autograph_requests TO da_worker;
+GRANT UPDATE(web,telegram,chat_id,consent_at,link_hash,link_expires_at,linked_at) ON notification_preferences TO da_worker;
+GRANT DELETE ON email_credentials,email_auth_challenges,social_identities,sessions,user_roles,account_appearance,wall_designs,wall_design_templates,notification_subscriptions,creator_profiles TO da_worker;
 DO $$ DECLARE item record; BEGIN
  FOR item IN SELECT t.typname FROM pg_type t JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='public' AND t.typtype='e' LOOP
   EXECUTE format('GRANT USAGE ON TYPE public.%I TO da_api,da_worker',item.typname);

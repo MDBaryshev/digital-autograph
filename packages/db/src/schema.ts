@@ -201,6 +201,32 @@ export const users = pgTable('users', {
   updatedAt: updatedAt(),
 });
 
+// Durable erasure receipts survive user-facing removal and backup restoration.
+export const accountDeletions = pgTable('account_deletions', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  requestedAt: timestamp('requested_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  scrubbedAt: timestamp('scrubbed_at', { withTimezone: true }),
+});
+
+export const accountDeletionObjects = pgTable(
+  'account_deletion_objects',
+  {
+    storageKey: text('storage_key').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    nextCheckAt: timestamp('next_check_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    erasedAt: timestamp('erased_at', { withTimezone: true }),
+  },
+  (t) => [index('account_deletion_objects_due_idx').on(t.nextCheckAt)],
+);
+
 export const emailCredentials = pgTable(
   'email_credentials',
   {
