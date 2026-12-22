@@ -83,29 +83,42 @@ export function registerSharingRoutes(
       if (!share) throw new NotificationError('NOT_FOUND');
       return share;
     });
+    let renderingCards = 0;
     app.get('/public/shares/:id/card', async (request, reply) => {
       const id = notificationIdParams.parse(request.params).id;
-      const share = await repository.public(id);
-      if (!share) throw new NotificationError('NOT_FOUND');
-      const png = await renderShareCard(share);
-      // Rendering is asynchronous. Do not deliver an obsolete card after
-      // revocation, account disabling, archival or a public-text change.
-      const current = await repository.public(id);
-      if (
-        !current ||
-        current.id !== share.id ||
-        current.wallId !== share.wallId ||
-        current.slotId !== share.slotId ||
-        current.slotNumber !== share.slotNumber ||
-        current.creator !== share.creator ||
-        current.publicAlias !== share.publicAlias ||
-        current.event !== share.event
-      )
-        throw new NotificationError('NOT_FOUND');
-      return reply
-        .type('image/png')
-        .header('X-Content-Type-Options', 'nosniff')
-        .send(png);
+      // One fixed budget for every share, query variant and implicit HEAD.
+      // Acquire before any await; reject excess work instead of queuing it.
+      if (renderingCards >= 2)
+        return reply
+          .header('Retry-After', '3')
+          .code(503)
+          .send({ error: { code: 'CARD_BUSY' } });
+      renderingCards++;
+      try {
+        const share = await repository.public(id);
+        if (!share) throw new NotificationError('NOT_FOUND');
+        const png = await renderShareCard(share);
+        // Rendering is asynchronous. Do not deliver an obsolete card after
+        // revocation, account disabling, archival or a public-text change.
+        const current = await repository.public(id);
+        if (
+          !current ||
+          current.id !== share.id ||
+          current.wallId !== share.wallId ||
+          current.slotId !== share.slotId ||
+          current.slotNumber !== share.slotNumber ||
+          current.creator !== share.creator ||
+          current.publicAlias !== share.publicAlias ||
+          current.event !== share.event
+        )
+          throw new NotificationError('NOT_FOUND');
+        return reply
+          .type('image/png')
+          .header('X-Content-Type-Options', 'nosniff')
+          .send(png);
+      } finally {
+        renderingCards--;
+      }
     });
     app.post('/public/shares/:id/interactions', async (request, reply) => {
       const body = shareInteractionBody.parse(request.body);
